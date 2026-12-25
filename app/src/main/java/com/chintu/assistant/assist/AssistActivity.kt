@@ -20,6 +20,8 @@ import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
+import com.chintu.assistant.llm.LocalModel
+import com.chintu.assistant.core.Provider
 import com.chintu.assistant.ui.ChintuView
 import com.chintu.assistant.wake.WakeService
 import com.chintu.assistant.ui.padForSystemBars
@@ -72,6 +74,7 @@ class AssistActivity : AppCompatActivity() {
             if (actionId == EditorInfo.IME_ACTION_GO) typed()
             actionId == EditorInfo.IME_ACTION_GO
         }
+        if (Settings(this).provider == Provider.LOCAL) LocalModel.warm(this)
         if (savedInstanceState == null && startsListening(intent)) listen()
     }
 
