@@ -25,11 +25,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import com.chintu.assistant.reply.Notifier
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
-import com.chintu.assistant.calls.CallsActivity
-import com.chintu.assistant.core.Channel
-import com.chintu.assistant.core.Contact
 import com.chintu.assistant.wake.WakeService
 import kotlin.math.roundToInt
 import com.google.android.material.slider.Slider
@@ -71,7 +69,15 @@ class MainActivity : AppCompatActivity() {
 
         click(R.id.orb) { startActivity(Intent(this, AssistActivity::class.java)) }
         click(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
-        click(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
+        click(R.id.people) { startActivity(Intent(this, PeopleActivity::class.java)) }
+        click(R.id.lock_screen) {
+            Notifier.createChannels(this)
+            startActivity(
+                Intent(SystemSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(SystemSettings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(SystemSettings.EXTRA_CHANNEL_ID, Notifier.CHANNEL_MESSAGES),
+            )
+        }
         setUpNavigation(savedInstanceState?.getInt(TAB) ?: R.id.nav_home)
         setUpModel()
         setUpReplies()
@@ -286,19 +292,7 @@ class MainActivity : AppCompatActivity() {
             isChecked = on
             setOnCheckedChangeListener { _, value -> changed(value) }
         }
-        switch(R.id.draft_switch, settings.draftEnabled) { settings.draftEnabled = it }
-        switch(R.id.auto_switch, settings.autoEnabled) {
-            settings.autoEnabled = it
-            showEveryone()
-        }
-        switch(R.id.everyone_switch, settings.autoEveryone) {
-            if (it && !settings.autoEveryone) confirmEveryone() else {
-                settings.autoEveryone = it
-                showEveryone()
-            }
-        }
-        switch(R.id.groups_switch, settings.autoGroups) { settings.autoGroups = it }
-        showEveryone()
+        switch(R.id.draft_switch, settings.suggestReplies) { settings.suggestReplies = it }
         click(R.id.music_app) { chooseMusicApp() }
         setUpVoice()
         find<MaterialSwitch>(R.id.wake_switch).apply {
@@ -315,18 +309,6 @@ class MainActivity : AppCompatActivity() {
         switch(R.id.run_switch, settings.keepRunning) {
             settings.keepRunning = it
             KeepAliveService.sync(this)
-        }
-        val channel = find<MaterialButtonToggleGroup>(R.id.contact_channel)
-        channel.check(R.id.channel_whatsapp)
-        click(R.id.add_contact) {
-            val name = find<EditText>(R.id.contact_name)
-            val typed = name.text.toString().trim()
-            if (typed.isNotEmpty()) {
-                val chosen = if (channel.checkedButtonId == R.id.channel_sms) Channel.SMS else Channel.WHATSAPP
-                settings.allowed = settings.allowed + Contact(chosen, typed)
-                name.setText("")
-                showContacts()
-            }
         }
     }
 
@@ -393,31 +375,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun sample() = Speaker.speak(this, "Hi, I'm Chintu. Shall I play your music?")
 
-    private fun confirmEveryone() {
-        val everyone = find<MaterialSwitch>(R.id.everyone_switch)
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Reply to everyone?")
-            .setMessage(
-                "Chintu will send messages in your name to anyone who writes, including work and strangers, " +
-                    "without asking you. The model on the phone can get things wrong. Messages that look like codes " +
-                    "or account numbers are still skipped.",
-            )
-            .setPositiveButton("Turn on") { _, _ ->
-                settings.autoEveryone = true
-                find<MaterialSwitch>(R.id.auto_switch).isChecked = true
-                showEveryone()
-            }
-            .setNegativeButton("Cancel") { _, _ -> everyone.isChecked = false }
-            .setOnCancelListener { everyone.isChecked = false }
-            .show()
-    }
-
-    /** "Groups" only means something while everyone is being answered. */
-    private fun showEveryone() {
-        find<View>(R.id.groups_switch).visibility =
-            if (settings.autoEnabled && settings.autoEveryone) View.VISIBLE else View.GONE
-    }
-
     private fun chooseMusicApp() {
         val apps = packageManager
             .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
@@ -444,40 +401,19 @@ class MainActivity : AppCompatActivity() {
         text(R.id.music_app, label?.let { "Music app: $it" } ?: "Choose music app")
     }
 
-    private fun showContacts() {
-        val list = find<LinearLayout>(R.id.contacts)
-        list.removeAllViews()
-        val allowed = settings.allowed
-        for (contact in (allowed.sortedBy { it.name.lowercase() } + settings.recentSenders).distinct()) {
-            list.addView(
-                MaterialSwitch(this).apply {
-                    text = "${contact.name}\n${contact.channel.label}"
-                    minHeight = (56 * resources.displayMetrics.density).toInt()
-                    textSize = 15f
-                    isChecked = contact in allowed
-                    setOnCheckedChangeListener { _, on ->
-                        settings.allowed = if (on) settings.allowed + contact else settings.allowed - contact
-                    }
-                },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT),
-            )
-        }
-        find<View>(R.id.contacts_empty).visibility = if (list.childCount == 0) View.VISIBLE else View.GONE
-    }
-
     private fun refresh() {
         showProvider()
         showModel()
         showSteps()
-        showContacts()
         showMusicApp()
         // Here, on screen, Android allows the microphone to start.
         WakeService.sync(this)
         text(
             R.id.sent_note,
-            (if (settings.provider == Provider.LOCAL) "The model reads" else "Sent to ${settings.provider.label}:") +
-                " the text of up to the last 6 messages in that chat notification, including your own. Messages that " +
-                "look like codes, passwords or account numbers are skipped. Group chats are ignored unless you include them.",
+            "Chintu never sends a message by itself. Say \u201cread it\u201d or \u201creply\u201d, or tap the notification; " +
+                "it reads your words back and waits for \u201csend\u201d. With suggestions on, " +
+                (if (settings.provider == Provider.LOCAL) "the on-phone model reads" else "${settings.provider.label} is sent") +
+                " the last 6 messages of that chat.",
         )
         text(R.id.log, settings.logText.ifEmpty { "Nothing yet." })
     }
@@ -489,7 +425,7 @@ class MainActivity : AppCompatActivity() {
         val notifications = getSystemService(NotificationManager::class.java)
         fun has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         return listOf(
-            Step("Show notifications", "So drafts can reach you.", notifications.areNotificationsEnabled(), "Allow notifications") {
+            Step("Show notifications", "So messages can show on screen.", notifications.areNotificationsEnabled(), "Allow notifications") {
                 askPermission(Manifest.permission.POST_NOTIFICATIONS)
             },
             Step(
@@ -516,7 +452,7 @@ class MainActivity : AppCompatActivity() {
                 "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.",
                 getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT), "Choose assistant app",
             ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
-            Step("Phone calls (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
+            Step("Dialing (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
                 askPermission(Manifest.permission.CALL_PHONE)
             },
             Step("Contacts (optional)", "To call or open a chat by name.", has(Manifest.permission.READ_CONTACTS), "Allow contacts") {

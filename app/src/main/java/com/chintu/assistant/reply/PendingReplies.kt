@@ -32,7 +32,14 @@ class ReplyHandle(private val intent: PendingIntent, private val inputs: Array<R
     }
 }
 
-data class Pending(val contact: Contact, val handle: ReplyHandle, val signature: String, val draft: String? = null)
+data class Pending(
+    val contact: Contact,
+    val handle: ReplyHandle,
+    val signature: String,
+    val text: String,
+    val at: Long,
+    val draft: String? = null,
+)
 
 /**
  * Latest unanswered message per conversation. In memory only: reply buttons can't be saved,
@@ -45,6 +52,7 @@ object PendingReplies {
 
     fun put(conversation: String, pending: Pending) = byConversation.put(conversation, pending)
     fun get(conversation: String): Pending? = byConversation[conversation]
+    fun newestFirst(): List<Pair<String, Pending>> = byConversation.map { it.key to it.value }.sortedByDescending { it.second.at }
     fun remove(conversation: String): Pending? = byConversation.remove(conversation)
 
     fun rememberSent(conversation: String, text: String) { sent[conversation] = text to System.currentTimeMillis() }

@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.RemoteInput
+import com.chintu.assistant.assist.PeopleBook
 import com.chintu.assistant.data.Settings
 
 class ReplyActionReceiver : BroadcastReceiver() {
@@ -28,6 +29,7 @@ class ReplyActionReceiver : BroadcastReceiver() {
         try {
             pending.handle.send(context, text)
             PendingReplies.rememberSent(conversation, text)
+            PeopleBook(context).said(pending.contact.name, "me", text)
             Notifier.cancel(context, conversation)
             Settings(context).log("Sent your reply to ${pending.contact.name} (${pending.contact.channel.label}).")
         } catch (e: PendingIntent.CanceledException) {

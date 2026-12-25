@@ -66,6 +66,9 @@ class MailTest {
     }
 
     @Test fun mailTextDropsQuotesSignaturesAndMarkup() {
+        org.junit.Assert.assertTrue(MailText.isAppPassword("abcdefghijklmnop"))
+        org.junit.Assert.assertFalse(MailText.isAppPassword("MyPass@123456789"))
+        org.junit.Assert.assertFalse(MailText.isAppPassword("abcdefgh"))
         assertEquals("Hi\nBye", MailText.trim("Hi\r\n> quoted\nBye\n-- \nMy signature"))
         assertEquals("Hello\nTom & co", MailText.fromHtml("<style>a{}</style><p>Hello</p>Tom &amp; co"))
         assertEquals(MailText.MAX_BODY, MailText.trim("x".repeat(9000)).length)

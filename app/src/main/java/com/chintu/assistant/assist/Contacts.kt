@@ -107,20 +107,23 @@ class Contacts(private val context: Context) {
         return when (then) {
             Then.NOTHING -> ""
             Then.CALL -> call(person)
-            Then.SMS -> open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${person.number}")), "Opening ${person.name}'s chat")
+            Then.SMS -> open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${person.number}")), opening(person))
             Then.WHATSAPP -> open(
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$international")).setPackage("com.whatsapp"),
-                "Opening ${person.name}'s chat",
+                opening(person),
             )
         }
     }
+
+    private fun opening(person: Person) =
+        "Opening ${person.name}'s chat" + PeopleBook(context).brief(person.name)?.let { ". You noted: $it" }.orEmpty()
 
     private fun call(person: Person): String {
         val uri = Uri.fromParts("tel", person.number, null)
         return if (allowed(Manifest.permission.CALL_PHONE)) {
             open(Intent(Intent.ACTION_CALL, uri), "Calling ${person.name}")
         } else {
-            open(Intent(Intent.ACTION_DIAL, uri), "Tap call. Allow phone calls in Setup and I'll dial for you.")
+            open(Intent(Intent.ACTION_DIAL, uri), "Tap call. Allow dialing in Setup and I'll call for you.")
         }
     }
 
@@ -153,6 +156,11 @@ class Contacts(private val context: Context) {
     companion object {
         private const val PATIENCE_MS = 120_000L
         private var question: Question? = null
+
+        /** Something else has taken over, so the question is no longer on screen. */
+        fun drop() {
+            question = null
+        }
 
         /** The question still worth answering, if any. */
         fun pending(): Question? = question?.takeIf { System.currentTimeMillis() - it.asked < PATIENCE_MS }

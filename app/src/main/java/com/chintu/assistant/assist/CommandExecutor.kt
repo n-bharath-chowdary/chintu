@@ -1,13 +1,9 @@
 package com.chintu.assistant.assist
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.telecom.TelecomManager
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -38,12 +34,16 @@ class CommandExecutor(private val context: Context) {
         Command.CheckMail -> start(Intent(context, MailActivity::class.java), "Opening your mail", "Couldn't open mail.")
         is Command.OpenChat -> Contacts(context).reach(command.name, if (command.sms) Then.SMS else Then.WHATSAPP)
         is Command.Call -> Contacts(context).reach(command.who, Then.CALL)
+        is Command.ReadMessage -> Messages(context).read(command.from, command.all)
+        is Command.ReplyMessage -> Messages(context).reply(command.text, command.to)
         is Command.ThisIs -> Contacts(context).askWhoIs(command.relation)
         is Command.Remember -> remember(command.fact)
         is Command.Forget -> forget(command.what)
         Command.Recall -> Settings(context).notes.let { if (it.isEmpty()) "Nothing yet." else it.joinToString(". ") }
         is Command.TakeNote -> takeNote(command.text)
-        Command.AnswerCall -> answerCall()
+        is Command.About -> PeopleBook(context).about(command.who) ?: "I have nothing on ${command.who} yet."
+        is Command.PersonNote -> PeopleBook(context).note(command.who, command.text)?.let { "Noted about $it." }
+            ?: "I didn't keep that. Check Remember people on the People screen."
         is Command.Unsupported -> command.reason
         is Command.Unknown -> error("Unknown commands are resolved before execution")
     }
@@ -61,18 +61,9 @@ class CommandExecutor(private val context: Context) {
     private fun takeNote(text: String): String {
         val settings = Settings(context)
         settings.notes = settings.notes + text
+        PeopleBook(context).remember(text)
         val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         return start(Intent.createChooser(share, "Save the note in"), "Noted. Pick your notes app.", "Noted. I kept it here.")
-    }
-
-    @SuppressLint("MissingPermission") // Checked just above the call.
-    private fun answerCall(): String {
-        if (context.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
-            return "Allow phone calls on the Calls screen first."
-        }
-        @Suppress("DEPRECATION")
-        context.getSystemService(TelecomManager::class.java).acceptRingingCall()
-        return ""
     }
 
     private fun alias(name: String) = Settings(context).aliases[People.key(name)] ?: name
@@ -98,7 +89,7 @@ class CommandExecutor(private val context: Context) {
             // "Lakshmi is my mom" also answers a waiting "who is mom?", and then makes that call.
             is Fact.Alias -> Contacts.pending()?.takeIf { it.alias == People.key(fact.alias) }
                 ?.let { Contacts(context).answer(fact.target) } ?: Contacts(context).learn(fact.alias, fact.target)
-            is Fact.Note -> "I'll remember that."
+            is Fact.Note -> PeopleBook(context).remember(said)?.let { "I'll remember that about $it." } ?: "I'll remember that."
         }
         settings.notes = settings.notes - said + said
         return reply
@@ -111,11 +102,13 @@ class CommandExecutor(private val context: Context) {
             settings.aliases = emptyMap()
             settings.numbers = emptyMap()
             settings.musicApp = ""
+            PeopleBook(context).clear()
             return "Forgotten."
         }
         val kept = settings.notes.filterNot { what.lowercase() in it.lowercase() }
         val gone = settings.aliases.filter { People.key(what) == it.key || what.equals(it.value, true) }.keys
-        if (kept.size == settings.notes.size && gone.isEmpty()) return "I had nothing about $what."
+        val page = PeopleBook(context).forget(what)
+        if (kept.size == settings.notes.size && gone.isEmpty() && !page) return "I had nothing about $what."
         settings.notes = kept
         settings.aliases = settings.aliases - gone
         settings.numbers = settings.numbers - gone

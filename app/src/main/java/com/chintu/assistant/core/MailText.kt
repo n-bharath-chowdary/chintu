@@ -3,6 +3,9 @@ package com.chintu.assistant.core
 /** Cuts an email down to what the sender actually wrote, to send fewer tokens and less data. */
 object MailText {
     const val MAX_BODY = 2000
+
+    /** Google's app passwords are 16 letters; anything else is someone's real password. */
+    fun isAppPassword(text: String) = text.length == 16 && text.all { it in 'a'..'z' || it in 'A'..'Z' }
     private val quoteStart = Regex("^(On .{5,200} wrote:|-{2,}\\s*(Original|Forwarded) [Mm]essage\\s*-{2,}|From: .+@.+)\\s*$")
 
     fun trim(body: String): String {

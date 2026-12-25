@@ -14,17 +14,14 @@
     <com.google.android.material.progressindicator.LinearProgressIndicator android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model_progress" android:layout_marginTop="14dp" android:max="1000" app:trackCornerRadius="4dp" app:trackThickness="8dp" app:trackColor="#3339FF6A" />
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model_action" style="@style/B.Primary" android:layout_marginTop="14dp" android:text="Download" />
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp" android:baselineAligned="false">
-<LinearLayout android:id="@+id/mail" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
+<LinearLayout style="@style/Panel" android:id="@+id/mail" android:layout_marginTop="12dp" android:layout_marginBottom="0dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
     <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_mail" app:tint="@color/neon_orange" android:importantForAccessibility="no" />
-    <TextView style="@style/T.Title" android:text="Mail" android:layout_marginTop="22dp"/>
-    <TextView style="@style/T.Caption" android:id="@+id/mail_sub" android:text="Read and reply" android:layout_marginTop="4dp"/>
+    <TextView style="@style/T.Title" android:text="Mail" android:layout_marginTop="10dp" />
+    <TextView style="@style/T.Caption" android:id="@+id/mail_sub" android:text="Read your mail and reply" android:layout_marginTop="4dp"/>
 </LinearLayout>
-<LinearLayout android:id="@+id/calls" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
-    <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_phone" app:tint="@color/neon_orange" android:importantForAccessibility="no" />
-    <TextView style="@style/T.Title" android:text="Calls" android:layout_marginTop="22dp"/>
-    <TextView style="@style/T.Caption" android:id="@+id/calls_sub" android:text="Screen and announce" android:layout_marginTop="4dp"/>
-</LinearLayout>
+<LinearLayout style="@style/Panel" android:id="@+id/people" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true">
+    <TextView style="@style/T.Title" android:text="People" />
+    <TextView style="@style/T.Caption" android:text="What Chintu remembers about each person" android:layout_marginTop="4dp"/>
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
@@ -32,27 +29,10 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="20dp">
 <TextView style="@style/T.Display" android:text="Replies" />
 <LinearLayout style="@style/Panel" android:layout_marginTop="20dp">
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Draft replies for me to approve" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/auto_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to ticked contacts" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/everyone_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to everyone, not only ticked" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/groups_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Include group chats" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Also suggest a reply" />
     <TextView style="@style/T.Caption" android:id="@+id/sent_note" android:text="" android:layout_marginTop="12dp"/>
-</LinearLayout>
-<TextView style="@style/T.Section" android:text="Who may get an auto-reply" />
-<LinearLayout style="@style/Panel">
-    <TextView style="@style/T.Caption" android:id="@+id/contacts_empty" android:text="People appear here after they message you." />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contacts" android:orientation="vertical" />
-</LinearLayout>
-<LinearLayout style="@style/Panel">
-    <TextView style="@style/T.Body" android:text="Add a name exactly as the notification shows it" />
-    <com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_channel" android:layout_marginTop="12dp" app:singleSelection="true" app:selectionRequired="true">
-        <com.google.android.material.button.MaterialButton android:id="@+id/channel_whatsapp" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="WhatsApp" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/channel_sms" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="SMS" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="Name or number" >
-    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_name" android:inputType="textPersonName" android:importantForAutofill="no" />
-</com.google.android.material.textfield.TextInputLayout>
-    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_contact" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Add contact" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/lock_screen" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Allow on the lock screen" />
+    <TextView style="@style/T.Caption" android:text="Opens this phone's settings for Chintu's message alerts. Turn on Lock screen there. A message that arrives while locked shows only who wrote." android:layout_marginTop="8dp"/>
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
@@ -64,7 +44,7 @@
 <TextView style="@style/T.Section" android:text="Where the thinking happens" />
 <LinearLayout style="@style/Panel">
     <com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" app:singleSelection="true" app:selectionRequired="true">
-        <com.google.android.material.button.MaterialButton android:id="@+id/provider_local" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="This phone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/provider_local" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Phone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/provider_groq" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Groq" />
         <com.google.android.material.button.MaterialButton android:id="@+id/provider_gemini" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Gemini" />
     </com.google.android.material.button.MaterialButtonToggleGroup>

@@ -16,13 +16,10 @@ object Speaker {
     private var ready = false
     private var waiting: String? = null
     private var after: (() -> Unit)? = null
-    private var usage = AudioAttributes.USAGE_ASSISTANT
     private val LANGUAGES = setOf("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur")
 
-    /** [ringing] plays on the ringtone stream, so it can be heard while the phone rings. */
-    fun speak(context: Context, text: String, ringing: Boolean = false, done: (() -> Unit)? = null) {
+    fun speak(context: Context, text: String, done: (() -> Unit)? = null) {
         after = done
-        usage = if (ringing) AudioAttributes.USAGE_NOTIFICATION_RINGTONE else AudioAttributes.USAGE_ASSISTANT
         val app = context.applicationContext
         val engine = tts
         if (engine != null && ready) {
@@ -58,6 +55,11 @@ object Speaker {
         }
     }
 
+    /** Starts the speech engine ahead of the first thing to say. */
+    fun warm(context: Context) {
+        if (tts == null) speak(context, "")
+    }
+
     /** The voices the phone's speech engine offers for Indian languages and English. Empty until it has started. */
     fun voices(context: Context, ready: (List<Voice>) -> Unit) {
         val engine = tts
@@ -81,7 +83,7 @@ object Speaker {
         usable(engine).firstOrNull { it.name == settings.voice }?.let { engine.voice = it }
         engine.setSpeechRate(settings.voiceSpeed)
         engine.setPitch(settings.voicePitch)
-        engine.setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        engine.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chintu")
     }
 

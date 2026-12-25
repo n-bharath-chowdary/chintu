@@ -39,6 +39,11 @@ class WakeService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Notifier.createChannels(this)
         val notification = NotificationCompat.Builder(this, Notifier.CHANNEL_RUNNING)
@@ -64,6 +69,7 @@ class WakeService : Service() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         stopListening()
+        instance = null
         super.onDestroy()
     }
 
@@ -160,6 +166,16 @@ class WakeService : Service() {
         private const val ID = 2
         private const val RATE = 16000
         private const val PAUSE = "pause"
+        private var instance: WakeService? = null
+
+        /** Stops listening during a call, without restarting the service. */
+        fun hold() {
+            instance?.stopListening()
+        }
+
+        fun release() {
+            instance?.startListening()
+        }
 
         /** Starts or stops to match the switch. Call only while a Chintu screen is visible. */
         fun sync(context: Context) {

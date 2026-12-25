@@ -19,10 +19,15 @@ sealed interface Command {
     data class Remember(val fact: String) : Command
     data class Forget(val what: String) : Command
     data object Recall : Command
+    /** "What do you know about mom". */
+    data class About(val who: String) : Command
+    data class PersonNote(val who: String, val text: String) : Command
     data class TakeNote(val text: String) : Command
-    /** Picks up the ringing call. Android lets no app like this one talk to the caller or record them. */
-    data object AnswerCall : Command
     data class Call(val who: String) : Command
+    /** Read the waiting chat message aloud; [all] reads the last few. */
+    data class ReadMessage(val from: String? = null, val all: Boolean = false) : Command
+    /** [text] null means ask what to say. [to] null means the message just read, or the newest. */
+    data class ReplyMessage(val text: String? = null, val to: String? = null) : Command
     /** "This is my mom" without saying which contact. */
     data class ThisIs(val relation: String) : Command
     data class Unsupported(val reason: String) : Command

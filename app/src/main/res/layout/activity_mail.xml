@@ -5,7 +5,7 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="24dp">
 <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/text" android:contentDescription="Back" />
 <TextView style="@style/T.Display" android:text="Mail" android:layout_marginBottom="18dp"/>
-<TextView style="@style/T.Body" android:id="@+id/status" android:text="" android:layout_marginBottom="12dp" android:accessibilityLiveRegion="polite"/>
+<TextView style="@style/T.Body" android:id="@+id/status" android:text="" android:focusableInTouchMode="true" android:layout_marginBottom="12dp" android:accessibilityLiveRegion="polite"/>
 <LinearLayout style="@style/Panel" android:id="@+id/account">
     <TextView style="@style/T.Title" android:text="Connect Gmail" />
     <TextView style="@style/T.Caption" android:text="Google does not let apps like this use your normal password. Turn on 2-Step Verification, tap Get an app password, and paste the 16 letters here. It is stored encrypted on this phone." android:layout_marginTop="6dp"/>
@@ -25,6 +25,7 @@
 </com.google.android.material.textfield.TextInputLayout>
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Draft a reply" />
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/send" style="@style/B.Primary" android:layout_marginTop="12dp" android:text="Send" />
+    <TextView style="@style/T.Body" android:id="@+id/reader_status" android:text="" android:visibility="gone" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"/>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/mails" android:orientation="vertical" />
 <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/refresh" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Check again" />

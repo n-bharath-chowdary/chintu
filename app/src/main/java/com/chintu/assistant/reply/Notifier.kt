@@ -1,5 +1,6 @@
 package com.chintu.assistant.reply
 
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,20 +10,25 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import com.chintu.assistant.R
+import com.chintu.assistant.assist.AssistActivity
 import com.chintu.assistant.core.Contact
 import com.chintu.assistant.ui.MainActivity
 
 object Notifier {
     const val CHANNEL_RUNNING = "running"
-    private const val CHANNEL_DRAFTS = "drafts"
+    const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_SENT = "sent"
     const val EDIT_KEY = "edited_reply"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL_RUNNING, "Chintu is running", NotificationManager.IMPORTANCE_LOW))
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_DRAFTS, "Reply drafts", NotificationManager.IMPORTANCE_HIGH))
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_SENT, "Calls and auto-replies", NotificationManager.IMPORTANCE_DEFAULT))
+        // No sound of its own: the messaging app has already rung.
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) },
+        )
+        manager.deleteNotificationChannel("drafts")
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_SENT, "Notices", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun id(conversation: String) = conversation.hashCode()
@@ -37,23 +43,59 @@ object Notifier {
         return PendingIntent.getBroadcast(context, id(conversation), intent, flags)
     }
 
-    fun draft(context: Context, conversation: String, contact: Contact, incoming: String, draft: String) {
-        val edit = NotificationCompat.Action.Builder(0, "Write my own", action(context, conversation, ReplyActionReceiver.EDIT, true))
-            .addRemoteInput(RemoteInput.Builder(EDIT_KEY).setLabel("Your reply").setChoices(arrayOf(draft)).build())
-            .setAllowGeneratedReplies(false)
-            .build()
-        val notification = NotificationCompat.Builder(context, CHANNEL_DRAFTS)
+    /** A new chat message, on screen. [suggestion] is a reply you may send with a tap. */
+    fun message(
+        context: Context, conversation: String, contact: Contact, incoming: String,
+        suggestion: String? = null, noted: String? = null,
+    ) {
+        // Arriving on a locked phone, it carries no words at all, whatever the phone's own privacy setting.
+        val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val words = if (locked) "Tap Read it" else incoming
+        val idea = suggestion.takeUnless { locked }
+        val shown = words + noted?.takeUnless { locked }?.let { "\nYou noted: $it" }.orEmpty()
+        val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_chintu)
-            .setContentTitle("Draft for ${contact.name} (${contact.channel.label})")
-            .setContentText(draft)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("They: $incoming\n\nDraft: $draft"))
+            .setContentTitle("${contact.name} (${contact.channel.label})")
+            .setContentText(words)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .addAction(0, "Send", action(context, conversation, ReplyActionReceiver.SEND, false))
-            .addAction(edit)
-            .addAction(0, "Dismiss", action(context, conversation, ReplyActionReceiver.DISMISS, false))
-            .setOnlyAlertOnce(false)
-            .build()
-        post(context, id(conversation), notification)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(false)
+            .setContentIntent(talk(context, conversation, AssistActivity.ACTION_READ))
+            // On a locked screen only the name shows; the words wait until you unlock and allow it.
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+                    .setSmallIcon(R.drawable.ic_chintu)
+                    .setContentTitle("Message from ${contact.name}")
+                    .setContentText("Unlock and tap Read it")
+                    .build(),
+            )
+            .setOnlyAlertOnce(suggestion != null)
+        if (idea != null) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$shown\n\nSuggested: $idea"))
+                .addAction(0, "Send suggestion", action(context, conversation, ReplyActionReceiver.SEND, false))
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(shown))
+        }
+        builder.addAction(0, "Read it", talk(context, conversation, AssistActivity.ACTION_READ))
+            .addAction(0, "Reply", talk(context, conversation, AssistActivity.ACTION_REPLY))
+        if (idea == null) {
+            builder.addAction(
+                NotificationCompat.Action.Builder(0, "Type", action(context, conversation, ReplyActionReceiver.EDIT, true))
+                    .addRemoteInput(RemoteInput.Builder(EDIT_KEY).setLabel("Your reply").build())
+                    .setAllowGeneratedReplies(false)
+                    .build(),
+            )
+        }
+        post(context, id(conversation), builder.build())
+    }
+
+    private fun talk(context: Context, conversation: String, verb: String): PendingIntent {
+        val intent = Intent(context, AssistActivity::class.java).setAction(verb)
+            .setData(Uri.fromParts("chintu", conversation, null))
+        return PendingIntent.getActivity(
+            context, id(conversation), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 
     /** Heard "Hey Chintu" but may not open over other apps: one tap starts listening. */
@@ -81,18 +123,6 @@ object Notifier {
             .setAutoCancel(true)
             .build()
         post(context, id(conversation), notification)
-    }
-
-    /** An incoming call. [reject] adds the "Reject + text" button. */
-    fun call(context: Context, conversation: String, title: String, reject: PendingIntent?) {
-        val builder = NotificationCompat.Builder(context, CHANNEL_SENT)
-            .setSmallIcon(R.drawable.ic_chintu)
-            .setContentTitle(title)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setTimeoutAfter(60_000)
-            .setSilent(true)
-        if (reject != null) builder.addAction(0, "Reject + text", reject)
-        post(context, id(conversation), builder.build())
     }
 
     fun cancel(context: Context, conversation: String) =
