@@ -40,6 +40,7 @@ class AssistActivity : AppCompatActivity() {
     private lateinit var orb: ChintuView
     private var visible = false
     private var spoke = false
+    private var retried = false
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
         contentResolver.query(uri, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null)?.use {
@@ -137,18 +138,36 @@ class AssistActivity : AppCompatActivity() {
             return
         }
         Speaker.stop()
-        recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
-            it.setRecognitionListener(listener)
-            it.startListening(
-                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Settings(this).speechLanguage)
-                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true),
-            )
-        }
+        retried = false
+        startRecognizer()
         status.text = "Listening…"
         orb.mood = ChintuView.Mood.LISTENING
+    }
+
+    // One connection to the phone's speech service is kept. Tearing it down and building a new one for every
+    // question is what makes some phones answer "server disconnected" (error 11).
+    private fun startRecognizer() {
+        val active = recognizer?.also { it.cancel() }
+            ?: SpeechRecognizer.createSpeechRecognizer(this).also {
+                it.setRecognitionListener(listener)
+                recognizer = it
+            }
+        active.startListening(
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Settings(this).speechLanguage)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true),
+        )
+    }
+
+    /** The speech service dropped or wasn't free: connect afresh and try once more. */
+    private fun recover(error: Int): Boolean {
+        if (retried || error !in DROPPED) return false
+        retried = true
+        recognizer?.destroy()
+        recognizer = null
+        status.postDelayed({ if (visible && !isDestroyed) startRecognizer() }, RETRY_MS)
+        return true
     }
 
     private val listener = object : RecognitionListener {
@@ -163,11 +182,13 @@ class AssistActivity : AppCompatActivity() {
         }
 
         override fun onError(error: Int) {
+            if (recover(error)) return
             orb.mood = ChintuView.Mood.TROUBLE
             status.text = when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that. Tap the mic to retry."
                 SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech recognition needs internet."
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Give the Google app microphone permission."
+                in DROPPED -> "The phone's speech service keeps dropping (error $error). Update the Google app, or type."
                 else -> "Speech recognition error $error. Tap the mic to retry."
             }
         }
@@ -252,5 +273,9 @@ class AssistActivity : AppCompatActivity() {
         const val ACTION_LISTEN = "com.chintu.assistant.LISTEN"
         const val ACTION_READ = "com.chintu.assistant.READ_MESSAGE"
         const val ACTION_REPLY = "com.chintu.assistant.REPLY_MESSAGE"
+        private const val RETRY_MS = 600L
+
+        // ERROR_CLIENT, ERROR_RECOGNIZER_BUSY and ERROR_SERVER_DISCONNECTED.
+        private val DROPPED = listOf(5, 8, 11)
     }
 }
