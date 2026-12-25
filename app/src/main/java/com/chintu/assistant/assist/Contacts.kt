@@ -48,7 +48,8 @@ class Contacts(private val context: Context) {
             settings.numbers = settings.numbers + (key to it)
             return "Okay, that number is your $alias."
         }
-        if (!allowed(Manifest.permission.READ_CONTACTS)) return "Okay, $alias means $target."
+        // Only a person needs a contact; "Goa is my favourite place" is just remembered.
+        if (!People.isRelation(alias) || !allowed(Manifest.permission.READ_CONTACTS)) return "Okay, $alias means $target."
         val people = all()
         val match = People.match(target, people.keys)
         if (match !is PersonMatch.Found) {
@@ -133,6 +134,7 @@ class Contacts(private val context: Context) {
     /** Name to number, taking the number marked as default when a contact has several. */
     private fun all(): Map<String, String> {
         val people = LinkedHashMap<String, String>()
+        if (!allowed(Manifest.permission.READ_CONTACTS)) return people
         context.contentResolver.query(
             Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null,
             "${Phone.IS_SUPER_PRIMARY} DESC, ${Phone.IS_PRIMARY} DESC",

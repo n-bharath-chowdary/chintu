@@ -49,6 +49,11 @@ class CommandParserTest {
         assertEquals(Command.ThisIs("mom"), parse("this is my mom's number"))
         assertEquals(Command.Remember("Lakshmi is my mom"), parse("Lakshmi is my mom"))
         assertEquals(Command.Remember("Ravi is my brother"), parse("save Ravi as my brother"))
+        assertEquals(Command.ThisIs("mom"), parse("that is my mom"))
+        assertEquals(Command.OpenChat("mom"), parse("call mom on WhatsApp"))
+        for (talk in listOf("who is my boss", "my mom is calling", "my boss is very angry with me today")) {
+            assertEquals(Command.Unknown(talk), parse(talk))
+        }
         assertEquals(Command.AnswerCall, parse("hey Chintu, just answer"))
         assertEquals(Command.AnswerCall, parse("answer the call"))
         assertEquals(Command.TakeNote("buy milk"), parse("take a note buy milk"))

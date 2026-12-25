@@ -16,10 +16,13 @@ object CommandParser {
         Regex("^(?:make|place) a (?:phone )?call to (.+)$", RegexOption.IGNORE_CASE),
         Regex("^give (.+?) a (?:call|ring)$", RegexOption.IGNORE_CASE),
     )
-    private val thisIs = Regex("^this (?:(?:number|contact) )?is my (${People.RELATIONS})(?:'s (?:number|contact))?$", RegexOption.IGNORE_CASE)
+    private val thisIs = Regex("^(?:this|that|he|she) (?:(?:number|contact) )?is my (${People.RELATIONS})(?:'s (?:number|contact))?$", RegexOption.IGNORE_CASE)
     // Said without "remember": "Lakshmi is my mom", "my mom is Lakshmi".
     private val relationLast = Regex("^.+ is my (?:${People.RELATIONS})(?:'s (?:number|contact))?$", RegexOption.IGNORE_CASE)
     private val relationFirst = Regex("^my (?:${People.RELATIONS})(?:'s (?:name|number|contact))? is .+$", RegexOption.IGNORE_CASE)
+    // "Who is my boss" asks; "my mom is calling" tells you something. Neither names anyone.
+    private val notNaming = Regex("^(?:who|what|where|when|why|how|which)\\b.*|.* is (?:\\w+ing\\b.*|(?:\\S+\\s+){4,}\\S+)$", RegexOption.IGNORE_CASE)
+    private val onWhatsApp = Regex("^(.+) (?:on|in|using) whatsapp$", RegexOption.IGNORE_CASE)
     private val saveAs = Regex("^save (.+) as (?:my )?(${People.RELATIONS})$", RegexOption.IGNORE_CASE)
     private val forget = Regex("^forget\\s+(?:about\\s+|that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private const val APP = "(whatsapp|messages|sms)"
@@ -81,9 +84,11 @@ object CommandParser {
 
         thisIs.matchEntire(text)?.let { return Command.ThisIs(it.groupValues[1].lowercase()) }
         saveAs.matchEntire(text)?.let { return Command.Remember("${it.groupValues[1]} is my ${it.groupValues[2]}") }
-        if (relationLast.matches(text) || relationFirst.matches(text)) return Command.Remember(text)
+        if (!notNaming.matches(text) && (relationLast.matches(text) || relationFirst.matches(text))) return Command.Remember(text)
         for (pattern in callPatterns) {
             val who = pattern.matchEntire(text)?.groupValues?.get(1)?.trim() ?: continue
+            // A WhatsApp call can't be started from outside, so open the chat where the button is.
+            onWhatsApp.matchEntire(who)?.let { return Command.OpenChat(it.groupValues[1].trim()) }
             return Command.Call(who)
         }
 

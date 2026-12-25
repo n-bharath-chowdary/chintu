@@ -31,6 +31,8 @@ object People {
         "brother|sister|anna|akka|thammudu|chelli|son|daughter|uncle|aunt|aunty|grandma|grandpa|" +
         "boss|manager|doctor|best friend|girlfriend|boyfriend|partner|driver|landlord"
 
+    fun isRelation(said: String) = Regex(RELATIONS, RegexOption.IGNORE_CASE).matches(said.trim())
+
     /** One key for the words that mean the same person. */
     fun key(said: String): String = when (val word = said.trim().lowercase().removePrefix("my ")) {
         "mum", "mummy", "mommy", "mother", "amma" -> "mom"
