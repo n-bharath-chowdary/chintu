@@ -50,6 +50,14 @@ class LlmClient(private val context: Context) {
         }
     }
 
-    private fun explain(name: String, status: Int, body: String): String =
-        LlmProtocol.errorMessage(name, status, runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrNull())
+    private fun explain(name: String, status: Int, body: String): String {
+        val hint = when (status) {
+            401, 403 -> "$name rejected the API key."
+            404 -> "$name doesn't know that model. Change the model name in Chintu."
+            429 -> "$name free limit reached. Wait a minute and try again."
+            else -> "$name returned error $status."
+        }
+        val detail = runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrNull()
+        return if (detail == null || status == 401 || status == 403) hint else "$hint (${detail.take(160)})"
+    }
 }
