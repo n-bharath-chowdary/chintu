@@ -75,12 +75,27 @@ class AssistActivity : AppCompatActivity() {
             actionId == EditorInfo.IME_ACTION_GO
         }
         if (Settings(this).provider == Provider.LOCAL) LocalModel.warm(this)
-        if (savedInstanceState == null && startsListening(intent)) listen()
+        if (savedInstanceState == null) {
+            if (startsListening(intent)) listen() else aboutMessage(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (startsListening(intent)) listen()
+        if (startsListening(intent)) listen() else aboutMessage(intent)
+    }
+
+    /** The Read it and Reply buttons on a message notification. */
+    private fun aboutMessage(intent: Intent) {
+        val conversation = intent.data?.schemeSpecificPart ?: return
+        val words = when (intent.action) {
+            ACTION_READ -> Messages(this).read(conversation = conversation)
+            ACTION_REPLY -> Messages(this).reply(conversation = conversation)
+            else -> return
+        }
+        spoke = true
+        visible = true
+        say(words)
     }
 
     private fun startsListening(intent: Intent) =
@@ -177,6 +192,10 @@ class AssistActivity : AppCompatActivity() {
 
     private fun run(text: String) {
         if (text.isBlank()) return
+        Messages(this).answer(text)?.let {
+            say(it)
+            return
+        }
         val parsed = CommandParser.parse(text)
         // While a question is waiting, plain words are the answer to it.
         if (parsed is Command.Unknown) {
@@ -221,11 +240,14 @@ class AssistActivity : AppCompatActivity() {
         val asking = Contacts.pending() != null
         findViewById<View>(R.id.pick).visibility = if (asking) View.VISIBLE else View.GONE
         // Asked out loud, so listen for the answer once the question has been spoken.
-        val next = if (asking && spoke) ({ if (visible) listen() }) else null
+        val replying = Messages.takeListen()
+        val next = if ((asking || replying) && spoke) ({ if (visible) listen() }) else null
         if (text.isNotEmpty()) Speaker.speak(this, text, done = next)
     }
 
     companion object {
         const val ACTION_LISTEN = "com.chintu.assistant.LISTEN"
+        const val ACTION_READ = "com.chintu.assistant.READ_MESSAGE"
+        const val ACTION_REPLY = "com.chintu.assistant.REPLY_MESSAGE"
     }
 }

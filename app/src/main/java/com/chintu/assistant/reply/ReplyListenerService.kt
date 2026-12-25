@@ -1,7 +1,6 @@
 package com.chintu.assistant.reply
 
 import android.app.Notification
-import android.app.PendingIntent
 import android.content.ComponentName
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
@@ -10,10 +9,8 @@ import androidx.core.app.NotificationCompat.MessagingStyle
 import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Channel
 import com.chintu.assistant.core.Contact
-import com.chintu.assistant.core.Decision
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
-import com.chintu.assistant.core.ReplyPolicy
 import com.chintu.assistant.core.SensitiveFilter
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
@@ -56,9 +53,7 @@ class ReplyListenerService : NotificationListenerService() {
             settings.log("Skipped a ${channel.label} notification that had no readable chat.")
             return
         }
-        val group = style.isGroupConversation
-        // Groups are answered only when you asked for everyone, groups included.
-        if (group && !(settings.autoEnabled && settings.autoEveryone && settings.autoGroups)) return
+        if (style.isGroupConversation) return
         val last = style.messages.lastOrNull() ?: return
         val conversation = "${sbn.packageName}|${sbn.tag}|${sbn.id}"
         val me = style.user.name?.toString()
@@ -75,12 +70,9 @@ class ReplyListenerService : NotificationListenerService() {
         val now = System.currentTimeMillis()
         if (now - last.timestamp > MAX_AGE_MS) return
 
-        // A group counts as one contact, so the hourly limit applies to the whole group.
-        val title = style.conversationTitle?.toString()?.trim().orEmpty()
-        val contact = Contact(channel, if (group && title.isNotEmpty()) title else name)
+        val contact = Contact(channel, name)
         val signature = "${contact.encode().hashCode()}:${last.timestamp}:${text.hashCode()}"
         if (!settings.markHandled(signature)) return
-        settings.rememberSender(contact)
 
         if (SensitiveFilter.isSensitive(text)) {
             PendingReplies.remove(conversation)
@@ -88,58 +80,34 @@ class ReplyListenerService : NotificationListenerService() {
             settings.log("Skipped $name: looks like a code, password or account number. Nothing was sent out.")
             return
         }
-        if (decide(contact) == Decision.IGNORE) return
         val handle = ReplyHandle.from(notification)
         if (handle == null) {
             settings.log("${channel.label} gave no reply button for $name.")
             return
         }
 
-        PendingReplies.put(conversation, Pending(contact, handle, signature))
-        val history = style.messages.map { ChatLine(fromMe(it), it.text?.toString().orEmpty()) }
-        worker.execute { answer(conversation, signature, text, history) }
+        // Nothing is sent from here. You are shown the message; it goes out only when you say or tap so.
+        PendingReplies.put(conversation, Pending(contact, handle, signature, text, now))
+        Notifier.message(this, conversation, contact, text)
+        if (settings.suggestReplies) {
+            val history = style.messages.map { ChatLine(fromMe(it), it.text?.toString().orEmpty()) }
+            worker.execute { suggest(conversation, signature, history) }
+        }
     }
 
-    private fun decide(contact: Contact) = ReplyPolicy.decide(
-        contact, settings.allowed, settings.autoEnabled, settings.draftEnabled,
-        settings.autoSends(contact), System.currentTimeMillis(), settings.autoEveryone,
-    )
-
-    private fun answer(conversation: String, signature: String, incoming: String, history: List<ChatLine>) {
-        // A newer message has replaced this one; answer only the latest.
+    private fun suggest(conversation: String, signature: String, history: List<ChatLine>) {
+        // A newer message has replaced this one; suggest only for the latest.
         if (PendingReplies.get(conversation)?.signature != signature) return
         val reply = try {
             LlmProtocol.cleanReply(LlmClient(this)
                 .complete(LlmProtocol.REPLY_PROMPT, LlmProtocol.transcript(history), LlmProtocol.REPLY_TOKENS))
         } catch (e: LlmException) {
-            val name = PendingReplies.remove(conversation)?.contact?.name ?: return
-            settings.log("No reply drafted for $name: ${e.message}")
-            Notifier.info(this, conversation, "Couldn't draft a reply to $name", e.message!!)
+            settings.log("No reply suggested: ${e.message}")
             return
         }
-
         val pending = PendingReplies.get(conversation)?.takeIf { it.signature == signature } ?: return
-        val contact = pending.contact
-        // Decided again here: the switches may have changed while the model was answering.
-        when (decide(contact)) {
-            Decision.IGNORE -> PendingReplies.remove(conversation)
-            Decision.DRAFT -> {
-                PendingReplies.put(conversation, pending.copy(draft = reply))
-                Notifier.draft(this, conversation, contact, incoming, reply)
-            }
-            Decision.AUTO_SEND -> try {
-                pending.handle.send(this, reply)
-                PendingReplies.rememberSent(conversation, reply)
-                PendingReplies.remove(conversation)
-                settings.recordAutoSend(contact, System.currentTimeMillis())
-                settings.log("Auto-replied to ${contact.name} (${contact.channel.label}).")
-                Notifier.info(this, conversation, "Auto-replied to ${contact.name}", reply)
-            } catch (e: PendingIntent.CanceledException) {
-                PendingReplies.remove(conversation)
-                settings.log("Auto-reply failed: ${contact.channel.label} withdrew the reply button.")
-                Notifier.info(this, conversation, "Couldn't reply to ${contact.name}", "Open ${contact.channel.label} and reply there.")
-            }
-        }
+        PendingReplies.put(conversation, pending.copy(draft = reply))
+        Notifier.message(this, conversation, pending.contact, pending.text, reply)
     }
 
     private companion object {

@@ -21,7 +21,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /*
- * The two drawn things: the neon night behind, and Chintu. Both stop when they are off screen and hold still when the phone is set to remove
+ * The drawn things: the neon night behind, the caller's rings, and Chintu. Both stop when they are off screen and hold still when the phone is set to remove
  * animations, so they cost nothing in the background.
  */
 
@@ -75,18 +75,93 @@ private fun glow(paint: Paint, canvas: Canvas, x: Float, y: Float, r: Float, col
     paint.shader = null
 }
 
-/** The room behind the glass: three neon lights that drift very slowly. */
-class AuroraView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LivingView(context, attrs, 30_000) {
+/** The room behind the glass: neon light, a floor grid coming towards you, drifting sparks and a scan line. */
+class AuroraView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LivingView(context, attrs, 12_000) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val line = stroke(Color.WHITE, 1f)
+    private val dot = fill(Color.WHITE)
+    private val green = context.getColor(R.color.neon_green)
+    private val orange = context.getColor(R.color.neon_orange)
+
+    private fun alpha(color: Int, value: Int) = color and 0x00FFFFFF or (value.coerceIn(0, 255) shl 24)
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
+        val px = resources.displayMetrics.density
         val a = phase * TURN
         val r = w * 0.9f
-        glow(paint, canvas, w * (0.15f + 0.10f * cos(a)), h * (0.10f + 0.05f * sin(a)), r, context.getColor(R.color.neon_green), 40)
-        glow(paint, canvas, w * (0.95f + 0.08f * sin(a)), h * (0.48f + 0.07f * cos(a)), r * 0.8f, context.getColor(R.color.neon_orange), 34)
-        glow(paint, canvas, w * (0.20f + 0.15f * sin(a + 2f)), h * (0.95f + 0.04f * cos(a + 2f)), r * 0.85f, context.getColor(R.color.neon_green), 20)
+        glow(paint, canvas, w * (0.15f + 0.10f * cos(a)), h * (0.10f + 0.05f * sin(a)), r, green, 40)
+        glow(paint, canvas, w * (0.95f + 0.08f * sin(a)), h * (0.48f + 0.07f * cos(a)), r * 0.8f, orange, 34)
+        glow(paint, canvas, w * (0.20f + 0.15f * sin(a + 2f)), h * (0.95f + 0.04f * cos(a + 2f)), r * 0.85f, green, 20)
+
+        // The floor grid. Rows are closer together further away.
+        line.strokeWidth = px
+        val horizon = h * 0.66f
+        for (i in 0 until 10) {
+            val near = ((i + phase * 8f) % 10f) / 10f
+            val y = horizon + (h - horizon) * near * near
+            line.color = alpha(green, (70 * near).toInt())
+            canvas.drawLine(0f, y, w, y, line)
+        }
+        line.color = alpha(green, 28)
+        for (i in -6..6) canvas.drawLine(w / 2f + i * w * 0.045f, horizon, w / 2f + i * w * 0.24f, h, line)
+
+        // Sparks rising, each at its own pace; whole turns, so the loop has no jump.
+        for (i in 0 until 36) {
+            val x = w * ((i * 0.754878f) % 1f) + 6f * px * sin(a * 2 + i)
+            val y = h * (1f - (((i * 0.569840f) + phase * (1 + i % 3)) % 1f))
+            dot.color = alpha(if (i % 7 == 0) orange else green, 50 + (60 * (0.5f + 0.5f * sin(a * 3 + i))).toInt())
+            canvas.drawCircle(x, y, (1f + i % 3 * 0.6f) * px, dot)
+        }
+
+        // The scan line and its trail.
+        val scan = h * ((phase * 2f) % 1f)
+        for (i in 0 until 14) {
+            line.color = alpha(green, 46 - i * 3)
+            canvas.drawLine(0f, scan - i * 2f * px, w, scan - i * 2f * px, line)
+        }
+
+        // Signal bars down both edges.
+        line.strokeWidth = 2f * px
+        for (i in 0 until 22) {
+            val y = h * 0.14f + i * 9f * px
+            val long = (4f + 14f * (0.5f + 0.5f * sin(a * (3 + i % 4) + i * 1.7f))) * px
+            line.color = alpha(green, 55)
+            canvas.drawLine(0f, y, long, y, line)
+            line.color = alpha(orange, 45)
+            canvas.drawLine(w - long * 0.8f, y + h * 0.3f, w, y + h * 0.3f, line)
+        }
+    }
+}
+
+/** Turning rings around whoever is calling. */
+class HudRingView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LivingView(context, attrs, 8_000) {
+    private val green = context.getColor(R.color.neon_green)
+    private val orange = context.getColor(R.color.neon_orange)
+    private val arc = stroke(Color.WHITE, 1f)
+    private val box = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        val px = resources.displayMetrics.density
+        val cx = width / 2f
+        val cy = height / 2f
+        val full = min(cx, cy) - 4f * px
+        val turn = phase * 360f
+
+        fun arcs(radius: Float, start: Float, sweep: Float, count: Int, color: Int, thick: Float) {
+            box.set(cx - radius, cy - radius, cx + radius, cy + radius)
+            arc.color = color
+            arc.strokeWidth = thick * px
+            for (i in 0 until count) canvas.drawArc(box, start + i * 360f / count, sweep, false, arc)
+        }
+
+        arcs(full, turn, 70f, 3, green and 0x00FFFFFF or (0xAA shl 24), 2f)
+        arcs(full - 9f * px, -turn * 2, 24f, 6, orange and 0x00FFFFFF or (0x99 shl 24), 3f)
+        arcs(full - 17f * px, turn * 3, 2f, 60, green and 0x00FFFFFF or (0x66 shl 24), 4f)
+        // A ring that leaves the middle and fades, twice a turn.
+        val pulse = (phase * 4f) % 1f
+        arcs(full * (0.55f + 0.45f * pulse), 0f, 360f, 1, green and 0x00FFFFFF or ((0x70 * (1f - pulse)).toInt() shl 24), 1.5f)
     }
 }
 

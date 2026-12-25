@@ -38,6 +38,8 @@ class CommandExecutor(private val context: Context) {
         Command.CheckMail -> start(Intent(context, MailActivity::class.java), "Opening your mail", "Couldn't open mail.")
         is Command.OpenChat -> Contacts(context).reach(command.name, if (command.sms) Then.SMS else Then.WHATSAPP)
         is Command.Call -> Contacts(context).reach(command.who, Then.CALL)
+        is Command.ReadMessage -> Messages(context).read(command.from, command.all)
+        is Command.ReplyMessage -> Messages(context).reply(command.text, command.to)
         is Command.ThisIs -> Contacts(context).askWhoIs(command.relation)
         is Command.Remember -> remember(command.fact)
         is Command.Forget -> forget(command.what)

@@ -3,7 +3,7 @@
 A small personal assistant for Android (built with an Infinix on XOS in mind; no root). It thinks on
 the phone: your messages and mail are not sent to any online model unless you choose one.
 
-- WhatsApp and SMS: drafts replies for you to approve; auto-replies to contacts you pick, or to everyone if you choose.
+- WhatsApp and SMS: shows new messages; reads them and sends your reply only when you say so. Never replies by itself.
 - Gmail: reads unread mail, drafts a reply, sends it after you confirm.
 - Calendar: says what is on today or tomorrow, and your next meeting; opens a new meeting filled in.
 - Calls: calls people by name ("call mom"), says who is calling, blocks numbers, silences unknown callers, rejects with a text.
@@ -136,7 +136,7 @@ download from Hugging Face, Gmail when you open Mail, and whatever your phone's 
 
 | When | What is sent |
 | --- | --- |
-| A WhatsApp or SMS message arrives and drafting (or auto-reply for that chat) is on | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
+| A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default) | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
@@ -151,28 +151,23 @@ never sent to it. Your mail goes only between the phone and Gmail, and texts go 
 - The next two rules apply to the on-phone model too: it is never given these.
 - A message or mail that looks like it has a one-time code, PIN, password, card, account or Aadhaar
   number is not sent. This is a pattern match, not a guarantee.
-- Group chats are ignored unless you turn on **Include group chats**. "Draft replies" is **on** by default once you grant notification access, so
-  drafts are made for any one-to-one chat. Turn it off and only chats that get an auto-reply are sent.
+- Group chats are ignored.
 - **Groq** says it does not retain request data by default, though it may log it for up to 30 days to fix
   faults or investigate abuse ([policy](https://console.groq.com/docs/your-data)).
 - **Gemini free tier:** Google may use what you send to improve its products, and people may review it
   ([terms](https://ai.google.dev/gemini-api/terms)). Prefer Groq for real messages.
 - Voice is turned into text by the phone's speech service (usually Google), which has its own policy.
 
-## Auto-reply rules
+## Messages
 
-- Off by default. It answers the contacts you tick, or **everyone** if you turn that on, including
-  unsaved numbers, work and strangers. **Include group chats** is a separate switch.
-- Ticked names must match exactly. Unsaved WhatsApp profile names (`~Name`) never match a tick.
-- "Everyone" does not auto-answer bank and company SMS senders.
-- At most 5 auto-replies per chat per hour, at least 20 seconds apart; beyond that you get a draft.
-- You get a notification showing every auto-reply that was sent.
+Chintu never sends a chat message by itself. A new message appears as a notification with **Read it**,
+**Reply** and **Type**. By voice (after "Hey Chintu" or your assistant button):
 
-**Before you switch auto-reply on:** the on-phone model is small. In testing it did not confirm money or
-receipts, but it sometimes invented small talk ("I'm just finishing something up") and answered Telugu in
-English. Use drafts until you have seen how it writes for you.
+- "read it", "read my messages", "what did Ravi say"
+- "reply", then say the message; or "reply I'm on my way"; or "reply to Ravi saying ok"
 
-Emoji are removed from text before the on-phone model sees it: its engine crashes the app on them.
+Chintu reads your words back and sends only when you say **send**. **Also suggest a reply** (off by
+default) adds a suggestion you can send with a tap; the on-phone model is small, so read it first.
 
 ## Commands
 

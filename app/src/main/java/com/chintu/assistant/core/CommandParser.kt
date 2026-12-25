@@ -8,6 +8,32 @@ object CommandParser {
     private val play = Regex("^play(?:\\s+(.+?))?(?:\\s+(?:on|in|using)\\s+(spotify|youtube music|yt music|youtube|jiosaavn|gaana|wynk|amazon music|apple music))?$", RegexOption.IGNORE_CASE)
     private val genericMusic = setOf("music", "some music", "a song", "songs", "something", "some songs", "my music")
 
+    private val read = Regex("^read(?: out)?(?: (?:it|that|this|(?:(?:the|my|that) )?(?:(?:last|new|latest|unread) )?(messages?|msgs?|one)))?(?: out)?(?: to me)?(?: from (.+))?$")
+    private val readOf = Regex("^read (.+?)'s (?:message|msg)$")
+    private val whatSaid = Regex("^what did (.+?) (?:say|send|text|message)(?: me)?$")
+    private val whatIsIt = Regex("^(?:what does it say|what(?:'s| is) the (?:message|msg))$")
+    private val replyTo = Regex("^(?:reply|respond)(?: back)? to (?!(?:him|her|them|it|that)\\b)(.+?)(?:[\\s,:]+(?:saying|say|that) (.+))?$", RegexOption.IGNORE_CASE)
+    private val reply = Regex("^(?:reply|respond)(?: back)?(?: to (?:him|her|them|it|that))?(?:[\\s,:]+(?:saying |say |that )?(.+))?$", RegexOption.IGNORE_CASE)
+    private val tell = Regex("^tell (?:him|her|them) (?:that )?(.+)$", RegexOption.IGNORE_CASE)
+    private val someone = setOf("he", "she", "they", "it", "that")
+
+    private fun readCommand(lower: String): Command? {
+        read.matchEntire(lower)?.let {
+            val noun = it.groupValues[1]
+            return Command.ReadMessage(it.groupValues[2].ifEmpty { null }, noun == "messages" || noun == "msgs")
+        }
+        readOf.matchEntire(lower)?.let { return Command.ReadMessage(it.groupValues[1]) }
+        whatSaid.matchEntire(lower)?.let { m -> return Command.ReadMessage(m.groupValues[1].takeUnless { it in someone }) }
+        return if (whatIsIt.matches(lower)) Command.ReadMessage() else null
+    }
+
+    /** Takes the words as spoken: "now" and "please" at the end belong to the message. */
+    private fun replyCommand(said: String): Command? {
+        replyTo.matchEntire(said)?.let { return Command.ReplyMessage(it.groupValues[2].ifEmpty { null }, it.groupValues[1]) }
+        reply.matchEntire(said)?.let { return Command.ReplyMessage(it.groupValues[1].ifEmpty { null }) }
+        return tell.matchEntire(said)?.let { Command.ReplyMessage(it.groupValues[1]) }
+    }
+
     private val remember = Regex("^remember\\s+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val note = Regex("^(?:(?:take|write|make|add)\\s+(?:a\\s+)?notes?|note(?:\\s+down)?)[\\s,:]+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val answer = Regex("^(?:just\\s+)?(?:answer|pick up|receive)(?: (?:the|my|this))?(?: (?:call|phone))?$")
@@ -62,6 +88,8 @@ object CommandParser {
         val text = raw.replaceFirst(leading, "").replace(trailing, "").trim()
         val lower = text.lowercase()
 
+        replyCommand(input.trim().replaceFirst(leading, "").trim())?.let { return it }
+
         when (lower) {
             "pause", "pause music", "pause the music", "stop music", "stop the music", "pause the song" ->
                 return Command.Control(MediaControl.PAUSE)
@@ -78,6 +106,7 @@ object CommandParser {
         remember.matchEntire(text)?.let { return Command.Remember(it.groupValues[1]) }
         if (lower == "what do you remember" || lower == "what did i ask you to remember") return Command.Recall
         forget.matchEntire(text)?.let { return Command.Forget(it.groupValues[1]) }
+        readCommand(lower)?.let { return it }
         chat(text)?.let { return it }
         if (mail.matches(lower)) return Command.CheckMail
         agenda(lower)?.let { return Command.Agenda(it) }

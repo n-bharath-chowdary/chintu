@@ -4,8 +4,11 @@
 <ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="28dp" android:paddingVertical="32dp">
     <TextView style="@style/T.Caption" android:id="@+id/state" android:gravity="center" android:textSize="16sp" android:layout_marginTop="24dp" />
-    <TextView android:id="@+id/initial" android:layout_width="120dp" android:layout_height="120dp" android:layout_gravity="center_horizontal" android:layout_marginTop="28dp" android:background="@drawable/caller_circle" android:gravity="center" android:textSize="48sp" android:textColor="@color/neon_green" android:fontFamily="@font/outfit" android:importantForAccessibility="no" />
-    <TextView style="@style/T.Display" android:id="@+id/who" android:gravity="center" android:layout_marginTop="24dp" />
+    <FrameLayout android:layout_width="220dp" android:layout_height="220dp" android:layout_gravity="center_horizontal" android:layout_marginTop="8dp">
+        <com.chintu.assistant.ui.HudRingView android:layout_width="match_parent" android:layout_height="match_parent" />
+        <TextView android:id="@+id/initial" android:layout_width="120dp" android:layout_height="120dp" android:layout_gravity="center" android:background="@drawable/caller_circle" android:gravity="center" android:textSize="48sp" android:textColor="@color/neon_green" android:fontFamily="@font/outfit" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <TextView style="@style/T.Display" android:id="@+id/who" android:gravity="center" android:layout_marginTop="4dp" />
     <Chronometer android:id="@+id/time" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="18sp" android:textColor="@color/muted" android:layout_marginTop="8dp" />
     <TextView style="@style/T.Caption" android:id="@+id/note" android:gravity="center" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" />
     <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />

@@ -23,6 +23,10 @@ sealed interface Command {
     /** Picks up the ringing call. Android lets no app like this one talk to the caller or record them. */
     data object AnswerCall : Command
     data class Call(val who: String) : Command
+    /** Read the waiting chat message aloud; [all] reads the last few. */
+    data class ReadMessage(val from: String? = null, val all: Boolean = false) : Command
+    /** [text] null means ask what to say. [to] null means the message just read, or the newest. */
+    data class ReplyMessage(val text: String? = null, val to: String? = null) : Command
     /** "This is my mom" without saying which contact. */
     data class ThisIs(val relation: String) : Command
     data class Unsupported(val reason: String) : Command

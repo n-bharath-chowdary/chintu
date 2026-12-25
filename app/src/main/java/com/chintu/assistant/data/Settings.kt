@@ -1,7 +1,6 @@
 package com.chintu.assistant.data
 
 import android.content.Context
-import com.chintu.assistant.core.Contact
 import com.chintu.assistant.core.Provider
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,23 +18,10 @@ class Settings(context: Context) {
     fun setModel(provider: Provider, model: String) =
         prefs.edit().putString("model_${provider.name}", model.trim().ifEmpty { provider.defaultModel }).apply()
 
-    var draftEnabled: Boolean
-        get() = prefs.getBoolean("draft", true)
-        set(value) = prefs.edit().putBoolean("draft", value).apply()
-
-    var autoEnabled: Boolean
-        get() = prefs.getBoolean("auto", false)
-        set(value) = prefs.edit().putBoolean("auto", value).apply()
-
-    /** Auto-reply to any one-to-one chat, not only ticked contacts. */
-    var autoEveryone: Boolean
-        get() = prefs.getBoolean("auto_everyone", false)
-        set(value) = prefs.edit().putBoolean("auto_everyone", value).apply()
-
-    /** With [autoEveryone], answer group chats too. */
-    var autoGroups: Boolean
-        get() = prefs.getBoolean("auto_groups", false)
-        set(value) = prefs.edit().putBoolean("auto_groups", value).apply()
+    /** Also have the model suggest a reply to each message. Sending one still takes your tap. */
+    var suggestReplies: Boolean
+        get() = prefs.getBoolean("suggest", false)
+        set(value) = prefs.edit().putBoolean("suggest", value).apply()
 
     /** Package of the app that "play ..." opens; empty lets Android choose. */
     var musicApp: String
@@ -118,23 +104,6 @@ class Settings(context: Context) {
     fun lastRejectText(number: String): Long = prefs.getLong("texted_$number", 0)
 
     fun recordRejectText(number: String, at: Long) = prefs.edit().putLong("texted_$number", at).apply()
-
-    var allowed: Set<Contact>
-        get() = prefs.getStringSet("allowed", emptySet())!!.mapNotNull(Contact::decode).toSet()
-        set(value) = prefs.edit().putStringSet("allowed", value.map { it.encode() }.toSet()).apply()
-
-    /** Newest first. Offered in the app so contacts can be picked without reading the address book. */
-    val recentSenders: List<Contact>
-        get() = lines("recent").mapNotNull(Contact::decode)
-
-    fun rememberSender(contact: Contact) =
-        setLines("recent", (listOf(contact.encode()) + lines("recent")).distinct().take(30))
-
-    fun autoSends(contact: Contact): List<Long> =
-        prefs.getString("sent_" + contact.encode(), "")!!.split(',').mapNotNull(String::toLongOrNull)
-
-    fun recordAutoSend(contact: Contact, at: Long) =
-        prefs.edit().putString("sent_" + contact.encode(), (autoSends(contact) + at).takeLast(10).joinToString(",")).apply()
 
     /** True the first time only, so re-posted notifications are not answered twice. */
     @Synchronized

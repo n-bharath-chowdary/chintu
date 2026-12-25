@@ -15,8 +15,7 @@ data class Contact(val channel: Channel, val name: String) {
 }
 
 /**
- * Exact-match allow-list. No partial matching: "Mom" must not allow "Mom Fashions".
- * Phone numbers are compared by digits so "+91 98765 43210" equals "9876543210".
+ * One form for a name or number, so that "+91 98765 43210" equals "9876543210".
  */
 object AllowList {
     private val phoneLike = Regex("^\\+?[0-9 ()\\-]{7,}$")
@@ -25,13 +24,5 @@ object AllowList {
         val trimmed = name.trim()
         return if (phoneLike.matches(trimmed)) "#" + trimmed.filter(Char::isDigit).takeLast(10)
         else trimmed.lowercase().replace(Regex("\\s+"), " ")
-    }
-
-    fun isAllowed(sender: Contact, allowed: Collection<Contact>): Boolean {
-        // "~Name" is a self-chosen WhatsApp profile name of an unsaved number, so anyone can claim it.
-        if (sender.name.trim().startsWith("~")) return false
-        val wanted = key(sender.name)
-        if (wanted.isEmpty() || wanted == "#") return false
-        return allowed.any { it.channel == sender.channel && key(it.name) == wanted }
     }
 }

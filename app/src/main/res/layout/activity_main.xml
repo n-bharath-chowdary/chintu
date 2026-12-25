@@ -32,27 +32,8 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="20dp">
 <TextView style="@style/T.Display" android:text="Replies" />
 <LinearLayout style="@style/Panel" android:layout_marginTop="20dp">
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Draft replies for me to approve" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/auto_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to ticked contacts" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/everyone_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to everyone, not only ticked" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/groups_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Include group chats" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Also suggest a reply" />
     <TextView style="@style/T.Caption" android:id="@+id/sent_note" android:text="" android:layout_marginTop="12dp"/>
-</LinearLayout>
-<TextView style="@style/T.Section" android:text="Who may get an auto-reply" />
-<LinearLayout style="@style/Panel">
-    <TextView style="@style/T.Caption" android:id="@+id/contacts_empty" android:text="People appear here after they message you." />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contacts" android:orientation="vertical" />
-</LinearLayout>
-<LinearLayout style="@style/Panel">
-    <TextView style="@style/T.Body" android:text="Add a name exactly as the notification shows it" />
-    <com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_channel" android:layout_marginTop="12dp" app:singleSelection="true" app:selectionRequired="true">
-        <com.google.android.material.button.MaterialButton android:id="@+id/channel_whatsapp" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="WhatsApp" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/channel_sms" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="SMS" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="Name or number" >
-    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_name" android:inputType="textPersonName" android:importantForAutofill="no" />
-</com.google.android.material.textfield.TextInputLayout>
-    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_contact" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Add contact" />
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
