@@ -273,9 +273,10 @@ class AssistActivity : AppCompatActivity() {
         val asking = Contacts.pending() != null
         findViewById<View>(R.id.pick).visibility = if (asking) View.VISIBLE else View.GONE
         Messages.takeShown()?.let(::suggest)
-        // Asked out loud, so listen for the answer once the question has been spoken.
+        // Spoken to, and Chintu asked something back: listen for the answer once the question has been said.
         val replying = Messages.takeListen()
-        val next = if ((asking || replying) && spoke) ({ if (visible) listen() }) else null
+        val question = asking || replying || text.trimEnd().endsWith("?")
+        val next = if (question && spoke) ({ if (visible) listen() }) else null
         if (text.isNotEmpty()) Speaker.speak(this, text, done = next)
     }
 
