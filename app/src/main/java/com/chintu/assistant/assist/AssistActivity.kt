@@ -16,7 +16,7 @@ import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.llm.LlmClient
-import com.chintu.assistant.ui.OrbView
+import com.chintu.assistant.ui.ChintuView
 import com.chintu.assistant.ui.padForSystemBars
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -30,7 +30,7 @@ class AssistActivity : AppCompatActivity() {
     private var recognizer: SpeechRecognizer? = null
     private lateinit var status: TextView
     private lateinit var input: EditText
-    private lateinit var orb: OrbView
+    private lateinit var orb: ChintuView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,7 +99,7 @@ class AssistActivity : AppCompatActivity() {
             )
         }
         status.text = "Listening…"
-        orb.mood = OrbView.Mood.LISTENING
+        orb.mood = ChintuView.Mood.LISTENING
     }
 
     private val listener = object : RecognitionListener {
@@ -113,7 +113,7 @@ class AssistActivity : AppCompatActivity() {
         }
 
         override fun onError(error: Int) {
-            orb.mood = OrbView.Mood.TROUBLE
+            orb.mood = ChintuView.Mood.TROUBLE
             status.text = when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that. Tap the mic to retry."
                 SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech recognition needs internet."
@@ -147,7 +147,7 @@ class AssistActivity : AppCompatActivity() {
                 )
                 runOnUiThread { if (!isFinishing && !isDestroyed) finishCommand(command) }
             } catch (e: LlmException) {
-                runOnUiThread { say(e.message!!, OrbView.Mood.TROUBLE) }
+                runOnUiThread { say(e.message!!, ChintuView.Mood.TROUBLE) }
             }
         }
     }
@@ -156,15 +156,15 @@ class AssistActivity : AppCompatActivity() {
 
     private fun think() {
         status.text = "Thinking…"
-        orb.mood = OrbView.Mood.THINKING
+        orb.mood = ChintuView.Mood.THINKING
     }
 
     private fun trouble(text: String) {
-        orb.mood = OrbView.Mood.TROUBLE
+        orb.mood = ChintuView.Mood.TROUBLE
         status.text = text
     }
 
-    private fun say(text: String, mood: OrbView.Mood = OrbView.Mood.READY) {
+    private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
         orb.mood = mood
         status.text = text
         Speaker.speak(this, text)

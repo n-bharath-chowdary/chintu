@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
-<com.chintu.assistant.ui.AuroraView android:layout_width="match_parent" android:layout_height="match_parent" />
+<com.chintu.assistant.ui.BackdropView android:layout_width="match_parent" android:layout_height="match_parent" />
 <ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:scrollbars="none">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="24dp">
-<com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/text" android:contentDescription="Back" />
+<com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/ink" android:contentDescription="Back" />
 <TextView style="@style/T.Display" android:text="Mail" android:layout_marginBottom="18dp"/>
 <TextView style="@style/T.Body" android:id="@+id/status" android:text="" android:layout_marginBottom="12dp" android:accessibilityLiveRegion="polite"/>
 <LinearLayout style="@style/Panel" android:id="@+id/account">

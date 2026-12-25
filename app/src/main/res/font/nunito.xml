@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<font-family xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font app:font="@font/nunito_500" app:fontWeight="500" app:fontStyle="normal" />
+    <font app:font="@font/nunito_700" app:fontWeight="700" app:fontStyle="normal" />
+    <font app:font="@font/nunito_800" app:fontWeight="800" app:fontStyle="normal" />
+</font-family>

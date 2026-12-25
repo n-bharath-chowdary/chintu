@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/scrim" android:layout_width="match_parent" android:layout_height="match_parent">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/root" android:layout_gravity="bottom" android:orientation="vertical" android:background="@drawable/bg_sheet" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="16dp" android:clickable="true">
-    <com.chintu.assistant.ui.OrbView android:id="@+id/orb" android:layout_width="match_parent" android:layout_height="168dp" android:clickable="true" android:focusable="true" android:contentDescription="Listen again" />
+    <com.chintu.assistant.ui.ChintuView android:id="@+id/orb" android:layout_width="match_parent" android:layout_height="220dp" android:clickable="true" android:focusable="true" android:contentDescription="Listen again" />
     <TextView style="@style/T.Title" android:id="@+id/status" android:text="What can I do?" android:gravity="center" android:minHeight="48dp" android:accessibilityLiveRegion="polite"/>
     <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="14dp" android:hint="Or type it" >
     <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/input" android:inputType="text" android:importantForAutofill="no" android:imeOptions="actionGo" />

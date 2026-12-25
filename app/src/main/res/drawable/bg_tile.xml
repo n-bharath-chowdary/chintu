@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33A594FF">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#331F8A4C">
     <item android:drawable="@drawable/bg_panel" />
 </ripple>

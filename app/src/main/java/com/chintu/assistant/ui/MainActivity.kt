@@ -200,10 +200,10 @@ class MainActivity : AppCompatActivity() {
         val card = find<View>(R.id.model_card)
         val bar = find<LinearProgressIndicator>(R.id.model_progress)
         val action = find<MaterialButton>(R.id.model_action)
-        val orb = find<OrbView>(R.id.orb)
+        val orb = find<ChintuView>(R.id.orb)
         val provider = settings.provider
 
-        fun headline(mood: OrbView.Mood, title: String, sub: String) {
+        fun headline(mood: ChintuView.Mood, title: String, sub: String) {
             orb.mood = mood
             text(R.id.headline, title)
             text(R.id.subline, sub)
@@ -221,8 +221,8 @@ class MainActivity : AppCompatActivity() {
 
         if (provider != Provider.LOCAL) {
             card.visibility = View.GONE
-            if (secrets.has(provider.name)) headline(OrbView.Mood.READY, "Tap me and speak", "Answers come from ${provider.label}.")
-            else headline(OrbView.Mood.NEEDS_YOU, "I need an API key", "Add your ${provider.label} key in Setup.")
+            if (secrets.has(provider.name)) headline(ChintuView.Mood.READY, "Tap me and speak", "Answers come from ${provider.label}.")
+            else headline(ChintuView.Mood.NEEDS_YOU, "I need an API key", "Add your ${provider.label} key in Setup.")
             return
         }
 
@@ -230,17 +230,17 @@ class MainActivity : AppCompatActivity() {
         when (val state = model.state()) {
             ModelState.Ready -> {
                 card.visibility = View.GONE
-                headline(OrbView.Mood.READY, "Tap me and speak", "I think on this phone. Nothing is sent to a model online.")
+                headline(ChintuView.Mood.READY, "Tap me and speak", "I think on this phone. Nothing is sent to a model online.")
                 if (find<View>(R.id.delete_model).visibility != View.VISIBLE) showProvider()
             }
             ModelState.Missing -> {
-                headline(OrbView.Mood.NEEDS_YOU, "I need my brain first", "Simple commands already work.")
+                headline(ChintuView.Mood.NEEDS_YOU, "I need my brain first", "Simple commands already work.")
                 card("Download the model", "${LocalModelSpec.NAME}, 2.5 GB, once. After that your text stays on the phone.$lowMemory", "Download") {
                     askNetwork()
                 }
             }
             is ModelState.Downloading -> {
-                headline(OrbView.Mood.THINKING, "Downloading", "You can close the app. It carries on.")
+                headline(ChintuView.Mood.THINKING, "Downloading", "You can close the app. It carries on.")
                 val done = state.done / 1_000_000
                 card(state.waiting ?: "Downloading the model", "$done of ${LocalModelSpec.BYTES / 1_000_000} MB", "Cancel") {
                     model.cancel()
@@ -251,12 +251,12 @@ class MainActivity : AppCompatActivity() {
                 ticker.postDelayed(tick, 1000)
             }
             ModelState.Checking -> {
-                headline(OrbView.Mood.THINKING, "Almost there", "Checking the download is complete.")
+                headline(ChintuView.Mood.THINKING, "Almost there", "Checking the download is complete.")
                 card("Checking the file", "This takes under a minute.", null)
                 ticker.postDelayed(tick, 1000)
             }
             is ModelState.Failed -> {
-                headline(OrbView.Mood.TROUBLE, "The model didn't arrive", state.reason)
+                headline(ChintuView.Mood.TROUBLE, "The model didn't arrive", state.reason)
                 card("Try the download again", state.reason, "Download") { askNetwork() }
             }
         }
