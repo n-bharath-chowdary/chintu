@@ -1,3 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Black, lit in two neons. Green: ready, listening, done, every action. Orange: needs you, and the contrast. Coral: a problem. -->
 <resources>
-    <color name="icon_background">#3949AB</color>
+    <color name="night">#070807</color>
+    <color name="dock">#F2101311</color>
+    <color name="neon_green">#39FF6A</color>
+    <color name="neon_orange">#FF7A00</color>
+    <color name="coral">#FF4D5E</color>
+    <color name="text">#F5FFF7</color>
+    <color name="muted">#A7B4AA</color>
+    <color name="line">#24FFFFFF</color>
+    <color name="tint">#2639FF6A</color>
+    <color name="on_accent">#03140A</color>
 </resources>

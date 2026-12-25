@@ -3,6 +3,7 @@ package com.chintu.assistant.llm
 import android.content.Context
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.core.Provider
 import com.chintu.assistant.data.SecretStore
 import com.chintu.assistant.data.Settings
 import org.json.JSONObject
@@ -15,6 +16,8 @@ class LlmClient(private val context: Context) {
     fun complete(system: String, user: String, maxTokens: Int): String {
         val settings = Settings(context)
         val provider = settings.provider
+        // Never falls back to a hosted model: that would send text off the phone without being asked.
+        if (provider == Provider.LOCAL) return LocalModel.complete(context, system, user, maxTokens)
         val key = try {
             SecretStore(context).get(provider.name)
         } catch (e: IllegalStateException) {

@@ -1,7 +1,6 @@
 package com.chintu.assistant.assist
 
 import android.Manifest
-import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -9,7 +8,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.inputmethod.EditorInfo
-import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import com.chintu.assistant.R
@@ -18,24 +16,36 @@ import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.llm.LlmClient
+import com.chintu.assistant.ui.ChintuView
+import com.chintu.assistant.ui.padForSystemBars
+import android.view.View
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import java.time.LocalDateTime
 import java.util.concurrent.Executors
 
 /** The panel shown by the assistant gesture, the notification's Talk button and the app. */
-class AssistActivity : Activity() {
+class AssistActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var recognizer: SpeechRecognizer? = null
     private lateinit var status: TextView
     private lateinit var input: EditText
+    private lateinit var orb: ChintuView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_assist)
-        window.setLayout(-1, -2)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        padForSystemBars(R.id.scrim)
+        // A tap above the sheet closes it.
+        findViewById<View>(R.id.scrim).setOnClickListener { finish() }
+        orb = findViewById(R.id.orb)
+        orb.setOnClickListener { listen() }
+        findViewById<View>(R.id.root).startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.rise_in))
         status = findViewById(R.id.status)
         input = findViewById(R.id.input)
-        findViewById<Button>(R.id.mic).setOnClickListener { listen() }
-        findViewById<Button>(R.id.go).setOnClickListener { run(input.text.toString()) }
+        findViewById<View>(R.id.mic).setOnClickListener { listen() }
+        findViewById<View>(R.id.go).setOnClickListener { run(input.text.toString()) }
         input.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO) run(input.text.toString())
             actionId == EditorInfo.IME_ACTION_GO
@@ -63,8 +73,9 @@ class AssistActivity : Activity() {
         super.onDestroy()
     }
 
-    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
-        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) listen()
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) listen()
         else status.text = "Microphone permission is off. You can still type."
     }
 
@@ -88,12 +99,13 @@ class AssistActivity : Activity() {
             )
         }
         status.text = "Listening…"
+        orb.mood = ChintuView.Mood.LISTENING
     }
 
     private val listener = object : RecognitionListener {
         override fun onResults(results: Bundle) {
             val heard = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-            if (heard.isNullOrBlank()) status.text = "I didn't catch that."
+            if (heard.isNullOrBlank()) trouble("I didn't catch that.")
             else {
                 input.setText(heard)
                 run(heard)
@@ -101,6 +113,7 @@ class AssistActivity : Activity() {
         }
 
         override fun onError(error: Int) {
+            orb.mood = ChintuView.Mood.TROUBLE
             status.text = when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that. Tap the mic to retry."
                 SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech recognition needs internet."
@@ -111,9 +124,9 @@ class AssistActivity : Activity() {
 
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) = orb.hear(rmsdB)
         override fun onBufferReceived(buffer: ByteArray?) {}
-        override fun onEndOfSpeech() { status.text = "Thinking…" }
+        override fun onEndOfSpeech() = think()
         override fun onPartialResults(partialResults: Bundle?) {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
@@ -125,7 +138,7 @@ class AssistActivity : Activity() {
             finishCommand(parsed)
             return
         }
-        status.text = "Thinking…"
+        think()
         worker.execute {
             try {
                 val command = LlmProtocol.parseCommand(
@@ -134,14 +147,25 @@ class AssistActivity : Activity() {
                 )
                 runOnUiThread { if (!isFinishing && !isDestroyed) finishCommand(command) }
             } catch (e: LlmException) {
-                runOnUiThread { say(e.message!!) }
+                runOnUiThread { say(e.message!!, ChintuView.Mood.TROUBLE) }
             }
         }
     }
 
     private fun finishCommand(command: Command) = say(CommandExecutor(this).execute(command))
 
-    private fun say(text: String) {
+    private fun think() {
+        status.text = "Thinking…"
+        orb.mood = ChintuView.Mood.THINKING
+    }
+
+    private fun trouble(text: String) {
+        orb.mood = ChintuView.Mood.TROUBLE
+        status.text = text
+    }
+
+    private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
+        orb.mood = mood
         status.text = text
         Speaker.speak(this, text)
     }

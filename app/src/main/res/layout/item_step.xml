@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Panel">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/step_dot" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="12dp" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/step_title" style="@style/T.Title" />
+    </LinearLayout>
+    <TextView android:id="@+id/step_hint" style="@style/T.Caption" android:layout_marginTop="8dp" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_action" style="@style/B.Tonal" android:layout_marginTop="12dp" />
+</LinearLayout>

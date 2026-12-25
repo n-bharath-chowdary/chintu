@@ -11,7 +11,7 @@ class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var provider: Provider
-        get() = Provider.entries.firstOrNull { it.name == prefs.getString("provider", null) } ?: Provider.GROQ
+        get() = Provider.entries.firstOrNull { it.name == prefs.getString("provider", null) } ?: Provider.LOCAL
         set(value) = prefs.edit().putString("provider", value.name).apply()
 
     fun model(provider: Provider): String = prefs.getString("model_${provider.name}", null) ?: provider.defaultModel

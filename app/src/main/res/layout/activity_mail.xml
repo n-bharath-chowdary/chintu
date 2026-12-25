@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/address" android:hint="Gmail address" android:inputType="textEmailAddress" android:importantForAutofill="no" />
-<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/password" android:hint="App password (leave empty to keep)" android:inputType="textPassword" android:importantForAutofill="no" />
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/save_account" android:text="Save and check mail"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="App password: turn on 2-Step Verification, then create one at myaccount.google.com/apppasswords." />
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/refresh" android:text="Check unread mail"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/status" android:text="" android:paddingVertical="8dp"/>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reader" android:orientation="vertical" android:visibility="gone" android:focusableInTouchMode="true">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/message" android:text="" android:textIsSelectable="true" android:paddingVertical="12dp"/>
-<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reply" android:hint="Your reply" android:inputType="textMultiLine|textCapSentences" android:importantForAutofill="no" />
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft" android:text="Draft a reply"/>
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/send" android:text="Send…"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Drafting sends this mail's sender name, subject and text (quoted history removed, 2000 characters at most) to the language model." />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
+<com.chintu.assistant.ui.AuroraView android:layout_width="match_parent" android:layout_height="match_parent" />
+<ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:scrollbars="none">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="24dp">
+<com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/text" android:contentDescription="Back" />
+<TextView style="@style/T.Display" android:text="Mail" android:layout_marginBottom="18dp"/>
+<TextView style="@style/T.Body" android:id="@+id/status" android:text="" android:layout_marginBottom="12dp" android:accessibilityLiveRegion="polite"/>
+<LinearLayout style="@style/Panel" android:id="@+id/account">
+    <TextView style="@style/T.Title" android:text="Connect Gmail" />
+    <TextView style="@style/T.Caption" android:text="Use an app password, not your normal password. It is stored encrypted on this phone." android:layout_marginTop="6dp"/>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="Gmail address" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/address" android:inputType="textEmailAddress" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="App password" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/password" android:inputType="textPassword" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/save_account" style="@style/B.Primary" android:layout_marginTop="12dp" android:text="Save and check mail" />
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/mails" android:orientation="vertical" >
+<LinearLayout style="@style/Panel" android:id="@+id/reader" android:visibility="gone" android:focusableInTouchMode="true">
+    <TextView style="@style/T.Body" android:id="@+id/message" android:text="" android:textIsSelectable="true"/>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="16dp" android:hint="Your reply" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reply" android:inputType="textMultiLine|textCapSentences" android:importantForAutofill="no" android:minLines="3" android:gravity="top" />
+</com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Draft a reply" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/send" style="@style/B.Primary" android:layout_marginTop="12dp" android:text="Send" />
 </LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/mails" android:orientation="vertical" />
+<com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/refresh" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Check again" />
+<com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/change_account" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Change Gmail account" />
 </LinearLayout>
 </ScrollView>
+</FrameLayout>

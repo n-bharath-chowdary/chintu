@@ -81,4 +81,17 @@ class ReplyRulesTest {
             assertThrows(bad, LlmException::class.java) { LlmProtocol.responseText(bad) }
         }
     }
+
+    @Test
+    fun removesLabelsTheSmallModelEchoes() {
+        assertEquals("I'll check.", LlmProtocol.cleanReply("Me: I'll check."))
+        assertEquals("Baagunnanu.", LlmProtocol.cleanReply("Me: Them: enti ra? -> Baagunnanu."))
+        assertEquals("Meet me: at 5", LlmProtocol.cleanReply("Meet me: at 5"))
+    }
+
+    @Test
+    fun emojiNeverReachTheOnPhoneModel() {
+        assertEquals("nice  one", LlmProtocol.forLocalModel("nice \uD83D\uDC4D one"))
+        assertEquals("नमस्ते, ఎలా ఉన్నావు?", LlmProtocol.forLocalModel("नमस्ते, ఎలా ఉన్నావు?"))
+    }
 }

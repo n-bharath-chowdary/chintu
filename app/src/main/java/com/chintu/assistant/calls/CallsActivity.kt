@@ -1,25 +1,26 @@
 package com.chintu.assistant.calls
 
 import android.Manifest
-import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as SystemSettings
-import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Switch
 import android.widget.TextView
 import com.chintu.assistant.R
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.ui.padForSystemBars
+import android.view.LayoutInflater
+import android.view.View
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.materialswitch.MaterialSwitch
 
-@android.annotation.SuppressLint("UseSwitchCompatOrMaterialCode")
-class CallsActivity : Activity() {
+class CallsActivity : AppCompatActivity() {
     private val settings by lazy { Settings(this) }
     private val permissions = arrayOf(
         Manifest.permission.READ_CONTACTS, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.SEND_SMS,
@@ -27,9 +28,11 @@ class CallsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_calls)
+        findViewById<View>(R.id.back).setOnClickListener { finish() }
         padForSystemBars(R.id.root)
-        findViewById<Button>(R.id.allow_role).setOnClickListener {
+        findViewById<MaterialButton>(R.id.allow_role).setOnClickListener {
             val roles = getSystemService(RoleManager::class.java)
             if (roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
                 startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), 1)
@@ -37,17 +40,17 @@ class CallsActivity : Activity() {
                 findViewById<TextView>(R.id.step_role).text = "This phone doesn't offer call screening to apps."
             }
         }
-        findViewById<Button>(R.id.allow_call_permissions).setOnClickListener { requestPermissions(permissions, 2) }
-        findViewById<Switch>(R.id.announce).apply {
+        findViewById<MaterialButton>(R.id.allow_call_permissions).setOnClickListener { requestPermissions(permissions, 2) }
+        findViewById<MaterialSwitch>(R.id.announce).apply {
             isChecked = settings.announceCalls
             setOnCheckedChangeListener { _, on -> settings.announceCalls = on }
         }
-        findViewById<Switch>(R.id.silence_unknown).apply {
+        findViewById<MaterialSwitch>(R.id.silence_unknown).apply {
             isChecked = settings.silenceUnknown
             setOnCheckedChangeListener { _, on -> settings.silenceUnknown = on }
         }
         findViewById<EditText>(R.id.reject_text).setText(settings.rejectText)
-        findViewById<Button>(R.id.add_number).setOnClickListener {
+        findViewById<MaterialButton>(R.id.add_number).setOnClickListener {
             val input = findViewById<EditText>(R.id.number)
             val number = input.text.toString().trim()
             if (number.count(Char::isDigit) >= 7) {
@@ -68,11 +71,15 @@ class CallsActivity : Activity() {
         super.onPause()
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) = refresh()
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        refresh()
+    }
 
-    override fun onRequestPermissionsResult(code: Int, asked: Array<out String>, results: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // A refusal that Android no longer asks about can only be changed in App info.
-        if (results.any { it != PackageManager.PERMISSION_GRANTED }) {
+        if (grantResults.any { it != PackageManager.PERMISSION_GRANTED }) {
             startActivity(Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
         }
         refresh()
@@ -80,9 +87,12 @@ class CallsActivity : Activity() {
 
     private fun refresh() {
         val held = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
-        findViewById<TextView>(R.id.step_role).text = (if (held) "✓ " else "✗ ") + "Chintu screens calls"
+        findViewById<TextView>(R.id.step_role).text = if (held) "Chintu is screening calls" else "Call screening is off"
+        findViewById<View>(R.id.allow_role).visibility = if (held) View.GONE else View.VISIBLE
         val granted = permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-        findViewById<TextView>(R.id.step_permissions).text = (if (granted) "✓ " else "✗ ") + "Contacts, end call, send SMS"
+        findViewById<TextView>(R.id.step_permissions).text =
+            if (granted) "Contacts, end call and SMS allowed" else "Needs contacts, end call and SMS"
+        findViewById<View>(R.id.allow_call_permissions).visibility = if (granted) View.GONE else View.VISIBLE
         showBlocked()
     }
 
@@ -90,26 +100,22 @@ class CallsActivity : Activity() {
         val list = findViewById<LinearLayout>(R.id.blocked)
         list.removeAllViews()
         for (number in settings.blocked.sorted()) {
-            list.addView(TextView(this).apply { text = number })
-            list.addView(
-                CheckBox(this).apply {
-                    text = "Also text them automatically"
-                    isChecked = number in settings.textOnReject
-                    setOnCheckedChangeListener { _, on ->
-                        settings.textOnReject = if (on) settings.textOnReject + number else settings.textOnReject - number
-                    }
-                },
-            )
-            list.addView(
-                Button(this).apply {
-                    text = "Unblock"
-                    setOnClickListener {
-                        settings.blocked = settings.blocked - number
-                        settings.textOnReject = settings.textOnReject - number
-                        showBlocked()
-                    }
-                },
-            )
+            val card = LayoutInflater.from(this).inflate(R.layout.item_blocked, list, false)
+            card.findViewById<TextView>(R.id.number_label).text = number
+            card.findViewById<MaterialSwitch>(R.id.auto_text).apply {
+                // Every card reuses these ids, so the view system must not restore one card's state into another.
+                isSaveEnabled = false
+                isChecked = number in settings.textOnReject
+                setOnCheckedChangeListener { _, on ->
+                    settings.textOnReject = if (on) settings.textOnReject + number else settings.textOnReject - number
+                }
+            }
+            card.findViewById<View>(R.id.unblock).setOnClickListener {
+                settings.blocked = settings.blocked - number
+                settings.textOnReject = settings.textOnReject - number
+                showBlocked()
+            }
+            list.addView(card)
         }
     }
 }
