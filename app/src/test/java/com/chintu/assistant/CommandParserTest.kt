@@ -119,4 +119,12 @@ class CommandParserTest {
         val apps = listOf(InstalledApp("Llama", "a"), InstalledApp("Maps", "b"))
         assertEquals(AppMatch.Found(apps[0]), AppMatcher.match("lama", apps))
     }
+
+    @Test
+    fun justCallingChintuGetsAGreeting() {
+        for (said in listOf("Hi", "hello there", "Hey Chintu", "hi Chintu!", "Hey Chintu, wake up", "wake up")) {
+            assertEquals(said, Command.Say(CommandParser.GREETING), CommandParser.parse(said))
+        }
+        assertEquals(Command.OpenApp("maps"), CommandParser.parse("Hey Chintu open maps"))
+    }
 }

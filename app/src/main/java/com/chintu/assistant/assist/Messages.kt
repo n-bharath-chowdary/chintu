@@ -74,7 +74,9 @@ class Messages(private val context: Context) {
         if (now.draft == null) return confirm(now.conversation, name, said)
         if (ReplyText.isYes(said)) return send(now.conversation, now.draft)
         // Another command drops the reply; other words replace it.
-        if (CommandParser.parse(said) !is Command.Unknown) {
+        // A plain "hello" is not a command: it can be the new wording of the reply.
+        val parsed = CommandParser.parse(said)
+        if (parsed !is Command.Unknown && parsed !is Command.Say) {
             waiting = null
             return null
         }
