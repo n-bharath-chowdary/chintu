@@ -46,11 +46,6 @@ class Settings(context: Context) {
         get() = prefs.getFloat("voice_pitch", 1f)
         set(value) = prefs.edit().putFloat("voice_pitch", value).apply()
 
-    /** Send finished call recordings to Gemini to be written down. Off unless you turn it on. */
-    var transcribeCalls: Boolean
-        get() = prefs.getBoolean("transcribe_calls", false)
-        set(value) = prefs.edit().putBoolean("transcribe_calls", value).apply()
-
     /** Keep a page on each person: your notes about them and their messages. */
     var rememberPeople: Boolean
         get() = prefs.getBoolean("remember_people", true)

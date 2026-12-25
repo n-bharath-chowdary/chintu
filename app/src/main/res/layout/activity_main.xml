@@ -26,7 +26,7 @@
     <TextView style="@style/T.Caption" android:id="@+id/calls_sub" android:text="Screen and announce" android:layout_marginTop="4dp"/>
 </LinearLayout>
 </LinearLayout>
-<LinearLayout style="@style/Panel" android:id="@+id/people" android:clickable="true" android:focusable="true">
+<LinearLayout style="@style/Panel" android:id="@+id/people" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true">
     <TextView style="@style/T.Title" android:text="People" />
     <TextView style="@style/T.Caption" android:text="What Chintu remembers about each person" android:layout_marginTop="4dp"/>
 </LinearLayout>
@@ -51,7 +51,7 @@
 <TextView style="@style/T.Section" android:text="Where the thinking happens" />
 <LinearLayout style="@style/Panel">
     <com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" app:singleSelection="true" app:selectionRequired="true">
-        <com.google.android.material.button.MaterialButton android:id="@+id/provider_local" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="This phone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/provider_local" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Phone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/provider_groq" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Groq" />
         <com.google.android.material.button.MaterialButton android:id="@+id/provider_gemini" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Gemini" />
     </com.google.android.material.button.MaterialButtonToggleGroup>

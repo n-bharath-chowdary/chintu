@@ -23,8 +23,6 @@ sealed interface Command {
     data class About(val who: String) : Command
     data class PersonNote(val who: String, val text: String) : Command
     data class TakeNote(val text: String) : Command
-    /** Picks up the ringing call. Android lets no app like this one talk to the caller or record them. */
-    data object AnswerCall : Command
     data class Call(val who: String) : Command
     /** Read the waiting chat message aloud; [all] reads the last few. */
     data class ReadMessage(val from: String? = null, val all: Boolean = false) : Command

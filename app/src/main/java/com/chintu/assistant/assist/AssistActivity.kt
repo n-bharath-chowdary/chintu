@@ -82,6 +82,8 @@ class AssistActivity : AppCompatActivity() {
             actionId == EditorInfo.IME_ACTION_GO
         }
         if (Settings(this).provider == Provider.LOCAL) LocalModel.warm(this)
+        // So the first answer is not held up while the phone's speech engine starts.
+        Speaker.warm(this)
         if (savedInstanceState == null) {
             if (startsListening(intent)) listen() else aboutMessage(intent)
         }
@@ -316,7 +318,7 @@ class AssistActivity : AppCompatActivity() {
         val list = findViewById<LinearLayout>(R.id.suggestions)
         list.visibility = View.VISIBLE
         // Make room for the buttons.
-        orb.layoutParams = orb.layoutParams.apply { height = (ORB_SMALL * resources.displayMetrics.density).toInt() }
+        sizeOrb(ORB_SMALL)
         replies.forEachIndexed { index, reply ->
             val button = layoutInflater.inflate(R.layout.item_suggestion, list, false) as MaterialButton
             button.text = reply
@@ -334,10 +336,16 @@ class AssistActivity : AppCompatActivity() {
     private fun hideSuggestions() {
         offered = null
         findViewById<View>(R.id.suggestions).visibility = View.GONE
+        sizeOrb(ORB_FULL)
+    }
+
+    private fun sizeOrb(dp: Int) {
+        orb.layoutParams = orb.layoutParams.apply { height = (dp * resources.displayMetrics.density).toInt() }
     }
 
     companion object {
         private const val ORB_SMALL = 110
+        private const val ORB_FULL = 220
         const val ACTION_LISTEN = "com.chintu.assistant.LISTEN"
         const val ACTION_READ = "com.chintu.assistant.READ_MESSAGE"
         const val ACTION_REPLY = "com.chintu.assistant.REPLY_MESSAGE"

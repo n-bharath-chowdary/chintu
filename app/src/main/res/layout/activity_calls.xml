@@ -4,18 +4,8 @@
 <ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:scrollbars="none">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="24dp">
 <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/text" android:contentDescription="Back" />
-<TextView style="@style/T.Display" android:text="Calls" android:layout_marginBottom="18dp"/>
-<LinearLayout style="@style/Panel">
-    <TextView style="@style/T.Title" android:id="@+id/phone_state" android:text="" />
-    <TextView style="@style/T.Caption" android:text="As your phone app, Chintu shows its own screen for every call, also when locked. To go back, change the phone app in your phone's Default apps." android:layout_marginTop="8dp" />
-    <com.google.android.material.button.MaterialButton android:id="@+id/phone_app" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Make Chintu my phone app" />
-    <com.google.android.material.button.MaterialButton android:id="@+id/dial" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Open the number pad" />
-    <TextView style="@style/T.Title" android:id="@+id/recording_state" android:text="" android:layout_marginTop="20dp" />
-    <TextView style="@style/T.Caption" android:text="Needs accessibility access. Records on speaker into Music/Chintu calls. Tell the other person you are recording." android:layout_marginTop="8dp" />
-    <com.google.android.material.button.MaterialButton android:id="@+id/allow_recording" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Turn on call recording" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/transcribe" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="52dp" android:textSize="16sp" android:text="Write the call down with Gemini" />
-    <TextView style="@style/T.Caption" android:text="Sends the recording, both voices, to Google with your Gemini key from Setup. The text is saved in Documents/Chintu calls and can go to your notes app." />
-</LinearLayout>
+<TextView style="@style/T.Display" android:text="Calls" />
+<TextView style="@style/T.Caption" android:text="Your phone app still answers calls. Chintu says who is calling, silences strangers and rejects numbers you block." android:layout_marginTop="6dp" android:layout_marginBottom="18dp"/>
 <LinearLayout style="@style/Panel">
     <TextView style="@style/T.Title" android:id="@+id/step_role" android:text="" />
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_role" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Set Chintu as call screener" />
@@ -25,8 +15,6 @@
 <LinearLayout style="@style/Panel">
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/announce" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Say who is calling" />
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/silence_unknown" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Silence numbers not in contacts" />
-    <TextView style="@style/T.Caption" android:text="As your phone app, Answer and record picks up on speaker and records; otherwise it only picks up. You do the talking: an app like Chintu cannot speak to your caller." android:layout_marginTop="8dp"/>
-    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_overlay" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Show the button over the call screen" />
 </LinearLayout>
 <TextView style="@style/T.Section" android:text="Reject with a text" />
 <LinearLayout style="@style/Panel">

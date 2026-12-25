@@ -4,6 +4,7 @@ import com.chintu.assistant.core.MailText
 import com.sun.mail.imap.IMAPMessage
 import java.util.Properties
 import javax.mail.Authenticator
+import javax.mail.FetchProfile
 import javax.mail.Flags
 import javax.mail.Folder
 import javax.mail.Message
@@ -72,9 +73,10 @@ class MailClient(private val address: String, private val password: String, priv
     }
 
     fun unread(limit: Int = 10): List<MailSummary> = inbox { folder ->
-        folder.search(FlagTerm(Flags(Flags.Flag.SEEN), false))
-            .takeLast(limit)
-            .reversed()
+        val latest = folder.search(FlagTerm(Flags(Flags.Flag.SEEN), false)).takeLast(limit).toTypedArray()
+        // Ask for all the headers at once; one by one is a trip to the server for every mail.
+        folder.fetch(latest, FetchProfile().apply { add(FetchProfile.Item.ENVELOPE); add(UIDFolder.FetchProfileItem.UID) })
+        latest.reversed()
             .map { MailSummary((folder as UIDFolder).getUID(it), name(it), it.subject ?: "(no subject)") }
     }
 

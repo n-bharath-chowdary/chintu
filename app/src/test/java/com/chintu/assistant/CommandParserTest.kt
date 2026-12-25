@@ -43,7 +43,7 @@ class CommandParserTest {
         assertEquals(Command.Control(MediaControl.PREVIOUS), parse("previous track please"))
     }
 
-    @Test fun callsAreRefused() {
+    @Test fun callingAndSayingWhoSomeoneIs() {
         assertEquals(Command.Call("mom"), parse("hey Chintu, call mom"))
         assertEquals(Command.Call("Ravi"), parse("give Ravi a call"))
         assertEquals(Command.ThisIs("mom"), parse("this is my mom's number"))
@@ -54,8 +54,6 @@ class CommandParserTest {
         for (talk in listOf("who is my boss", "my mom is calling", "my boss is very angry with me today")) {
             assertEquals(Command.Unknown(talk), parse(talk))
         }
-        assertEquals(Command.AnswerCall, parse("hey Chintu, just answer"))
-        assertEquals(Command.AnswerCall, parse("answer the call"))
         assertEquals(Command.TakeNote("buy milk"), parse("take a note buy milk"))
     }
 

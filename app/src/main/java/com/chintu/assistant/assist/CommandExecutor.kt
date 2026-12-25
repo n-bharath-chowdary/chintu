@@ -1,13 +1,9 @@
 package com.chintu.assistant.assist
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.telecom.TelecomManager
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -48,7 +44,6 @@ class CommandExecutor(private val context: Context) {
         is Command.About -> PeopleBook(context).about(command.who) ?: "I have nothing on ${command.who} yet."
         is Command.PersonNote -> PeopleBook(context).note(command.who, command.text)?.let { "Noted about $it." }
             ?: "I didn't keep that. Check Remember people on the People screen."
-        Command.AnswerCall -> answerCall()
         is Command.Unsupported -> command.reason
         is Command.Unknown -> error("Unknown commands are resolved before execution")
     }
@@ -69,16 +64,6 @@ class CommandExecutor(private val context: Context) {
         PeopleBook(context).remember(text)
         val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         return start(Intent.createChooser(share, "Save the note in"), "Noted. Pick your notes app.", "Noted. I kept it here.")
-    }
-
-    @SuppressLint("MissingPermission") // Checked just above the call.
-    private fun answerCall(): String {
-        if (context.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
-            return "Allow phone calls on the Calls screen first."
-        }
-        @Suppress("DEPRECATION")
-        context.getSystemService(TelecomManager::class.java).acceptRingingCall()
-        return ""
     }
 
     private fun alias(name: String) = Settings(context).aliases[People.key(name)] ?: name

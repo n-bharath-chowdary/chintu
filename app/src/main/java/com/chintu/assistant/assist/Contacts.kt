@@ -157,6 +157,11 @@ class Contacts(private val context: Context) {
         private const val PATIENCE_MS = 120_000L
         private var question: Question? = null
 
+        /** Something else has taken over, so the question is no longer on screen. */
+        fun drop() {
+            question = null
+        }
+
         /** The question still worth answering, if any. */
         fun pending(): Question? = question?.takeIf { System.currentTimeMillis() - it.asked < PATIENCE_MS }
     }

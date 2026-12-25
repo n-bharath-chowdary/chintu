@@ -39,7 +39,6 @@ object CommandParser {
 
     private val remember = Regex("^remember\\s+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val note = Regex("^(?:(?:take|write|make|add)\\s+(?:a\\s+)?notes?|note(?:\\s+down)?)[\\s,:]+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
-    private val answer = Regex("^(?:just\\s+)?(?:answer|pick up|receive)(?: (?:the|my|this))?(?: (?:call|phone))?$")
     private val callPatterns = listOf(
         Regex("^(?:call|phone|ring|dial)(?: up)? (.+)$", RegexOption.IGNORE_CASE),
         Regex("^(?:make|place) a (?:phone )?call to (.+)$", RegexOption.IGNORE_CASE),
@@ -107,7 +106,6 @@ object CommandParser {
         personNote.matchEntire(text)?.let { return Command.PersonNote(it.groupValues[1], it.groupValues[2]) }
         about.matchEntire(text)?.let { return Command.About(it.groupValues[1]) }
         note.matchEntire(text)?.let { return Command.TakeNote(it.groupValues[1]) }
-        if (answer.matches(lower)) return Command.AnswerCall
         remember.matchEntire(text)?.let { return Command.Remember(it.groupValues[1]) }
         if (lower == "what do you remember" || lower == "what did i ask you to remember") return Command.Recall
         forget.matchEntire(text)?.let { return Command.Forget(it.groupValues[1]) }

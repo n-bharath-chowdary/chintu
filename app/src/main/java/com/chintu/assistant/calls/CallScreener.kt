@@ -3,8 +3,10 @@ package com.chintu.assistant.calls
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.ContactsContract.PhoneLookup
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import com.chintu.assistant.assist.Speaker
@@ -18,7 +20,7 @@ class CallScreener : CallScreeningService() {
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) return
         val settings = Settings(this)
         val number = details.handle?.takeIf { it.scheme == "tel" }?.schemeSpecificPart
-        val contact = number?.let { Calls.contactName(this, it) }
+        val contact = number?.let(::contactName)
         // Without contact access every caller would look unknown, so never silence on that basis.
         val silenceUnknown = settings.silenceUnknown && has(Manifest.permission.READ_CONTACTS)
         val action = CallPolicy.decide(number, contact != null, settings.blocked, silenceUnknown)
@@ -47,11 +49,7 @@ class CallScreener : CallScreeningService() {
                 CallActions.showCall(this, number, "Silenced: $who")
             }
             CallAction.RING -> {
-                // As the phone app, Chintu shows its own call screen instead.
-                if (!Calls.isPhoneApp(this)) {
-                    CallActions.showCall(this, number, "Call from $who", ringing = true)
-                    RingButton.show(this)
-                }
+                CallActions.showCall(this, number, "Call from $who")
                 val ringerOn = getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
                 if (settings.announceCalls && ringerOn) {
                     val app = applicationContext
@@ -60,6 +58,13 @@ class CallScreener : CallScreeningService() {
                 }
             }
         }
+    }
+
+    private fun contactName(number: String): String? {
+        if (!has(Manifest.permission.READ_CONTACTS)) return null
+        val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        return contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
     }
 
     private fun has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

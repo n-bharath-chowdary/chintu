@@ -27,6 +27,7 @@ class Messages(private val context: Context) {
         val chosen = found.take(if (all) 3 else 1)
         val newest = chosen.firstOrNull()
             ?: return from?.let { PeopleBook(context).lastHeard(it) ?: "No new messages from $it." } ?: "No new messages."
+        Contacts.drop()
         lastRead = newest.first
         shown = newest.first
         listenNext = true
@@ -50,6 +51,7 @@ class Messages(private val context: Context) {
             else -> all.firstOrNull { it.first == lastRead } ?: all.firstOrNull()
         } ?: return "There's no message" + (to?.let { " from $it" } ?: "") + " to reply to."
         val name = target.second.contact.name
+        Contacts.drop()
         shown = target.first
         return words?.let { confirm(target.first, name, it) } ?: run {
             waiting = Waiting(target.first, null)

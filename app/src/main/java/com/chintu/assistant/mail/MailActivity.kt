@@ -64,6 +64,11 @@ class MailActivity : AppCompatActivity() {
             }
             if (password.isNotEmpty()) secrets.put(PASSWORD, password)
             view<EditText>(R.id.password).setText("")
+            // Keep the form on screen until there is something to sign in with.
+            if (settings.gmailAddress.isEmpty() || !secrets.has(PASSWORD)) {
+                status("Add your Gmail address and app password.")
+                return@setOnClickListener
+            }
             showAccount(false)
             load()
         }
@@ -88,8 +93,14 @@ class MailActivity : AppCompatActivity() {
 
     private fun <T : View> view(id: Int): T = findViewById(id)
 
+    /** Beside the reply buttons while a mail is open, so it is seen without scrolling up. */
     private fun status(text: String) {
-        view<TextView>(R.id.status).text = text
+        val reading = view<View>(R.id.reader).visibility == View.VISIBLE
+        view<TextView>(R.id.status).text = if (reading) "" else text
+        view<TextView>(R.id.reader_status).apply {
+            this.text = if (reading) text else ""
+            visibility = if (this.text.isEmpty()) View.GONE else View.VISIBLE
+        }
     }
 
     /** Runs [work] off the main thread and reports any mail or model problem in words. */
@@ -189,6 +200,7 @@ class MailActivity : AppCompatActivity() {
                     result.onSuccess {
                         view<View>(R.id.reader).visibility = View.GONE
                         openUid = null
+                        view<View>(R.id.status).requestFocus()
                         settings.log("Sent an email reply.")
                         status("Sent to ${mail.replyTo}.")
                     }.onFailure { status("Not sent: ${it.message}. Check Sent in Gmail before retrying.") }

@@ -58,6 +58,11 @@ object Speaker {
         }
     }
 
+    /** Starts the speech engine ahead of the first thing to say. */
+    fun warm(context: Context) {
+        if (tts == null) speak(context, "")
+    }
+
     /** The voices the phone's speech engine offers for Indian languages and English. Empty until it has started. */
     fun voices(context: Context, ready: (List<Voice>) -> Unit) {
         val engine = tts

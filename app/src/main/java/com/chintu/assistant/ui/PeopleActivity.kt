@@ -48,7 +48,7 @@ class PeopleActivity : AppCompatActivity() {
     private fun open(name: String) {
         MaterialAlertDialogBuilder(this)
             .setTitle(name)
-            .setMessage(book.page(name).substringAfter("\n\n"))
+            .setMessage(readable(book.page(name)))
             .setPositiveButton("Close", null)
             .setNegativeButton("Forget") { _, _ ->
                 book.forget(name)
@@ -56,4 +56,11 @@ class PeopleActivity : AppCompatActivity() {
             }
             .show()
     }
+
+    /** The page as the screen shows it: headings and lines, without the Markdown marks. */
+    private fun readable(page: String): String = page.split("\n## ").drop(1)
+        .map { section -> section.lines().first() to section.lines().filter { it.startsWith("- ") } }
+        .filter { it.second.isNotEmpty() }
+        .joinToString("\n\n") { (title, lines) -> title + "\n" + lines.joinToString("\n") { "• " + it.drop(2) } }
+        .replace("[[", "").replace("]]", "")
 }
