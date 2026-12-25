@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chintu: your little phone helper</title>
+<meta name="description" content="Chintu is an open-source Android assistant for messages, mail, calendar and calls. Bring your own key.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='26' fill='%23f2b98a'/%3E%3Cpath d='M8 30C8 6 56 6 56 30C46 18 22 26 8 30Z' fill='%232b1d17'/%3E%3Ccircle cx='23' cy='38' r='4' fill='%232b1d17'/%3E%3Ccircle cx='41' cy='38' r='4' fill='%232b1d17'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17301f;--soft:#47604f;--leaf:#1f8a4c;--leaf-d:#146536;--mango:#ffb62e;--coral:#ff7a59;--cream:#fff8e8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Nunito,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#fff3cf 0%,#e6f8d8 45%,#ffe3d3 100%) fixed;overflow-x:hidden;line-height:1.5}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1}
+h2{font-size:clamp(2rem,5vw,3rem);text-align:center;margin-bottom:32px}
+a{color:inherit}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;animation:drift 16s ease-in-out infinite alternate}
+.doodle{position:absolute;width:var(--s);opacity:.5;animation:bob 7s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes drift{to{transform:translate(60px,-50px) scale(1.15)}}
+@keyframes bob{50%{transform:translateY(-22px) rotate(10deg)}}
+.wrap{max-width:1080px;margin:auto;padding:0 20px}
+.glass{background:rgba(255,255,255,.42);border:1.5px solid rgba(255,255,255,.85);border-radius:28px;backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 12px 40px rgba(60,90,40,.14)}
+nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:10px 20px;border-radius:99px}
+nav b{font-family:"Baloo 2";font-size:1.5rem}
+nav a{font-weight:800;text-decoration:none;margin-left:18px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;min-height:82vh;padding:32px 0}
+h1{font-size:clamp(2.8rem,7.5vw,5.2rem);font-weight:800}
+h1 em{font-style:normal;color:var(--leaf)}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 20px}
+.btn{display:inline-block;padding:14px 26px;border-radius:99px;font-weight:800;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(30,90,50,.25)}
+.go{background:var(--leaf-d);color:#fff}
+.alt{background:rgba(255,255,255,.7);border:1.5px solid #fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{padding:6px 14px;font-size:.9rem;font-weight:700;border-radius:99px}
+.kid{width:100%;max-width:440px;margin:auto;display:block;animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-14px)}}
+.arm{transform-origin:292px 262px;animation:wave 1.8s ease-in-out infinite}
+@keyframes wave{50%{transform:rotate(16deg)}}
+.eyes{transform-origin:200px 168px;animation:blink 4.5s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+section{padding:64px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.card{padding:24px;transition:transform .25s}
+.card:hover{transform:translateY(-8px) rotate(-1deg)}
+.card i{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;font-size:28px;font-style:normal;margin-bottom:12px;background:var(--c)}
+.card h3{font-size:1.4rem}
+.card p,.step p{color:var(--soft);font-weight:700}
+ol{list-style:none;display:grid;gap:14px;max-width:720px;margin:auto;counter-reset:n}
+.step{counter-increment:n;display:flex;gap:18px;align-items:center;padding:18px 22px}
+.step::before{content:counter(n);flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--mango);font:800 1.4rem "Baloo 2"}
+.step h3{font-size:1.25rem}
+.note{text-align:center;margin:20px auto 0;font-weight:700;color:var(--soft);max-width:720px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{padding:32px}
+.panel h2{text-align:left;font-size:2rem;margin-bottom:12px}
+.panel ul{padding-left:20px;font-weight:700;color:var(--soft);margin-bottom:8px}
+footer{text-align:center;padding:40px 20px;font-weight:700;color:var(--soft)}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:760px){.hero,.split{grid-template-columns:1fr}.hero{text-align:center;min-height:0}.cta,.chips{justify-content:center}.kid{max-width:320px}nav a.hide{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="blob" style="width:340px;height:340px;background:#ffd35c;left:-80px;top:6%"></div>
+  <div class="blob" style="width:380px;height:380px;background:#8fdc8a;right:-100px;top:38%;animation-delay:-6s"></div>
+  <div class="blob" style="width:300px;height:300px;background:#ff9d7e;left:22%;bottom:-90px;animation-delay:-11s"></div>
+  <svg class="doodle" style="--s:64px;--d:0s;left:5%;top:20%" viewBox="0 0 64 64" fill="none" stroke="#146536" stroke-width="4" stroke-linejoin="round"><rect x="6" y="14" width="52" height="36" rx="6"/><path d="M8 18l24 18 24-18"/></svg>
+  <svg class="doodle" style="--s:56px;--d:-2s;left:46%;top:9%" viewBox="0 0 64 64" fill="none" stroke="#e0602f" stroke-width="4" stroke-linejoin="round"><path d="M8 12h48v32H28L14 56V44H8z"/><path d="M20 28h2M31 28h2M42 28h2" stroke-linecap="round"/></svg>
+  <svg class="doodle" style="--s:58px;--d:-4s;right:6%;top:14%" viewBox="0 0 64 64" fill="none" stroke="#b97700" stroke-width="4" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="8"/><path d="M8 26h48M20 6v12M44 6v12"/></svg>
+  <svg class="doodle" style="--s:52px;--d:-1s;left:8%;top:68%" viewBox="0 0 64 64" fill="none" stroke="#e0602f" stroke-width="4" stroke-linecap="round"><path d="M24 48V14l28-6v34"/><circle cx="16" cy="48" r="8"/><circle cx="44" cy="42" r="8"/></svg>
+  <svg class="doodle" style="--s:60px;--d:-3s;right:9%;top:74%" viewBox="0 0 64 64" fill="none" stroke="#146536" stroke-width="4" stroke-linejoin="round"><path d="M16 8l10 14-6 7c4 8 8 12 16 16l7-6 13 9-6 10C28 60 4 34 8 14z"/></svg>
+</div>
+
+<div class="wrap">
+  <nav class="glass"><b>Chintu</b><div><a class="hide" href="#does">What it does</a><a class="hide" href="#setup">Set up</a><a href="https://github.com/n-bharath-chowdary/chintu">GitHub</a></div></nav>
+
+  <header class="hero">
+    <div>
+      <h1>Your little helper, <em>living in your phone.</em></h1>
+      <div class="cta">
+        <a class="btn go" href="https://github.com/n-bharath-chowdary/chintu/releases">Get the APK</a>
+        <a class="btn alt" href="https://github.com/n-bharath-chowdary/chintu">See the code</a>
+      </div>
+      <div class="chips"><span class="glass">Android</span><span class="glass">Open source</span><span class="glass">Your own key</span><span class="glass">Early build: public soon</span></div>
+    </div>
+    <svg class="kid" viewBox="0 0 400 440" role="img" aria-label="Chintu, a cheerful cartoon kid waving and holding a phone">
+      <ellipse cx="200" cy="420" rx="110" ry="13" fill="#146536" opacity=".16"/>
+      <g stroke="#2b1d17" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M160 338l-6 62M240 338l6 62" stroke="#f2b98a" stroke-width="28"/>
+        <path d="M128 402h42q8 18-12 18h-36q-8-12 6-18zM230 402h42q14 6 6 18h-36q-20 0-12-18z" fill="#ff7a59"/>
+        <path d="M146 306h108l6 52h-48l-12-24-12 24h-48z" fill="#ffb62e"/>
+        <g class="arm"><path d="M262 262q40-6 56-60" fill="none" stroke="#f2b98a" stroke-width="24"/><circle cx="321" cy="194" r="19" fill="#f2b98a"/><path d="M262 262q20-3 32-18" fill="none" stroke="#1f8a4c" stroke-width="34"/></g>
+        <path d="M150 244q50-22 100 0l14 70q-64 18-128 0z" fill="#1f8a4c"/>
+        <path d="M138 262q-34 22-20 58" fill="none" stroke="#f2b98a" stroke-width="24"/>
+        <rect x="100" y="296" width="44" height="72" rx="10" fill="#2b1d17" transform="rotate(-14 122 332)"/>
+        <rect x="107" y="305" width="30" height="52" rx="4" fill="#d9f7c8" stroke="none" transform="rotate(-14 122 332)"/>
+        <circle cx="122" cy="326" r="14" fill="#f2b98a"/>
+        <circle cx="103" cy="170" r="20" fill="#f2b98a"/><circle cx="297" cy="170" r="20" fill="#f2b98a"/>
+        <circle cx="200" cy="158" r="100" fill="#f7c79a"/>
+        <path d="M101 150C92 66 160 38 214 52q14-30 46-22-18 8-14 30 58 28 53 92-30-10-44-48-34 40-154 46z" fill="#2b1d17"/>
+      </g>
+      <g class="eyes"><ellipse cx="164" cy="170" rx="17" ry="22" fill="#2b1d17"/><ellipse cx="236" cy="170" rx="17" ry="22" fill="#2b1d17"/><circle cx="170" cy="161" r="6" fill="#fff"/><circle cx="242" cy="161" r="6" fill="#fff"/></g>
+      <circle cx="137" cy="204" r="15" fill="#ff7a59" opacity=".45"/><circle cx="263" cy="204" r="15" fill="#ff7a59" opacity=".45"/>
+      <path d="M166 209q34 42 68 0z" fill="#8c2f24" stroke="#2b1d17" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M184 227q16-10 32 0-16 14-32 0z" fill="#ff8f86"/>
+      <path d="M214 265a19 19 0 1 0 0 26" fill="none" stroke="#fff8e8" stroke-width="8" stroke-linecap="round"/>
+    </svg>
+  </header>
+
+  <section id="does">
+    <h2 class="reveal">What Chintu does</h2>
+    <div class="grid">
+      <div class="card glass reveal"><i style="--c:#d5f3c6">💬</i><h3>Messages</h3><p>Drafts WhatsApp and SMS replies. You approve.</p></div>
+      <div class="card glass reveal"><i style="--c:#ffe7a8">✉️</i><h3>Mail</h3><p>Reads Gmail, drafts, sends when you say.</p></div>
+      <div class="card glass reveal"><i style="--c:#ffd6c9">📅</i><h3>Calendar</h3><p>Tells you today's plan and your next meeting.</p></div>
+      <div class="card glass reveal"><i style="--c:#d5f3c6">📞</i><h3>Calls</h3><p>Says who's calling. Blocks or rejects with a text.</p></div>
+      <div class="card glass reveal"><i style="--c:#ffe7a8">🎵</i><h3>Music and apps</h3><p>"Play my song." "Open camera."</p></div>
+      <div class="card glass reveal"><i style="--c:#ffd6c9">🎙️</i><h3>Voice</h3><p>Push to talk. Chintu talks back.</p></div>
+    </div>
+    <p class="note reveal">Chintu can't speak to a caller: Android doesn't allow it.</p>
+  </section>
+
+  <section id="setup">
+    <h2 class="reveal">Set up in five steps</h2>
+    <ol>
+      <li class="step glass reveal"><div><h3>Download the APK</h3><p>From GitHub Releases, on your phone.</p></div></li>
+      <li class="step glass reveal"><div><h3>Install it</h3><p>Allow your browser to install apps. If Android blocks it, read the <a href="https://github.com/n-bharath-chowdary/chintu#readme">README</a> first.</p></div></li>
+      <li class="step glass reveal"><div><h3>Give permissions</h3><p>App info → ⋮ → Allow restricted settings, then notification access.</p></div></li>
+      <li class="step glass reveal"><div><h3>Keep it awake</h3><p>Autostart on, battery unrestricted, locked in recent apps.</p></div></li>
+      <li class="step glass reveal"><div><h3>Add your key</h3><p>Paste a free <a href="https://console.groq.com/keys">Groq key</a>. For mail, add a Google <a href="https://myaccount.google.com/apppasswords">app password</a>.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="split">
+    <div class="panel glass reveal">
+      <h2>Your data</h2>
+      <ul>
+        <li>Your keys stay on your phone.</li>
+        <li>To draft, recent messages go to the AI provider you choose.</li>
+        <li>Drafting is on once you allow notifications. You can switch it off.</li>
+        <li>Auto-reply is off until you turn it on.</li>
+      </ul>
+      <a href="https://github.com/n-bharath-chowdary/chintu#readme">Exactly what is sent</a>
+    </div>
+    <div class="panel glass reveal">
+      <h2>Who made it</h2>
+      <h3>N Bharath Chowdary</h3>
+      <p><b>AI engineer.</b> Wanted a Jarvis of their own, so built Chintu for everyone.</p>
+      <p style="margin-top:14px"><a class="btn alt" href="https://github.com/n-bharath-chowdary">GitHub profile</a></p>
+    </div>
+  </section>
+</div>
+<footer>Chintu is an early build. Try it, break it, tell us.</footer>
+<script>
+if('IntersectionObserver'in window){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(e=>o.observe(e))}else document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in'))
+</script>
+</body>
+</html>
