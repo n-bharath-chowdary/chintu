@@ -71,6 +71,28 @@ object LlmProtocol {
     fun commandPrompt(now: LocalDateTime): String =
         "$COMMAND_RULES\nNow it is ${now.truncatedTo(ChronoUnit.MINUTES)} (${now.dayOfWeek.name.lowercase()})."
 
+    /** A pasted key often picks up spaces or a line break, which the provider counts as part of it. */
+    fun cleanKey(typed: String): String = typed.filterNot { it.isWhitespace() || it == '\u200B' || it == '\uFEFF' }
+
+    /** Why this can't be a key for [provider], or null. Only Groq's keys have a shape worth checking. */
+    fun keyProblem(provider: Provider, key: String): String? = when {
+        provider != Provider.GROQ || key.startsWith("gsk_") -> null
+        key.startsWith("xai-") -> "That is a Grok (xAI) key. Chintu uses Groq, a different company: get a key at console.groq.com/keys."
+        else -> "That doesn't look like a Groq key: they start with gsk_. Get one at console.groq.com/keys."
+    }
+
+    /** [detail] is the provider's own message. It is left out for 401, where it can quote part of the key. */
+    fun errorMessage(name: String, status: Int, detail: String?): String {
+        val hint = when (status) {
+            401 -> "$name rejected the API key. Make a new one and paste all of it."
+            403 -> "$name refused the request."
+            404 -> "$name doesn't know that model. Change the model name in Chintu."
+            429 -> "$name free limit reached. Wait a minute and try again."
+            else -> "$name returned error $status."
+        }
+        return if (detail.isNullOrBlank() || status == 401) hint else "$hint (${detail.take(160)})"
+    }
+
     fun transcript(history: List<ChatLine>): String =
         history.takeLast(MAX_HISTORY)
             .filterNot { SensitiveFilter.isSensitive(it.text) }

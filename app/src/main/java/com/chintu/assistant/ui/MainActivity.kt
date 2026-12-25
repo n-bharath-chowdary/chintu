@@ -150,18 +150,30 @@ class MainActivity : AppCompatActivity() {
             showProvider()
             showModel()
         }
-        click(R.id.save_key) {
+        /** Saves what is typed, and says so if it can't be the right kind of key. */
+        fun saveKey(): String? {
             val provider = settings.provider
             settings.setModel(provider, find<EditText>(R.id.model).text.toString())
-            val key = find<EditText>(R.id.api_key)
-            val typed = key.text.toString().trim()
+            val field = find<EditText>(R.id.api_key)
+            val typed = LlmProtocol.cleanKey(field.text.toString())
             if (typed.isNotEmpty()) secrets.put(provider.name, typed)
-            key.setText("")
+            field.setText("")
             showProvider()
             showModel()
+            return if (typed.isEmpty()) null else LlmProtocol.keyProblem(provider, typed)
+        }
+        click(R.id.save_key) {
+            val problem = saveKey()
+            text(R.id.test_result, problem.orEmpty())
             toast("Saved")
         }
         click(R.id.test_key) {
+            // Test what is on the screen, also when Save was not pressed.
+            val problem = if (settings.provider == Provider.LOCAL) null else saveKey()
+            if (problem != null) {
+                text(R.id.test_result, problem)
+                return@click
+            }
             text(R.id.test_result, "Testing…")
             worker.execute {
                 val message = try {
