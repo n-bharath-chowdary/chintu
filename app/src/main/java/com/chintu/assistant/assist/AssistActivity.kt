@@ -12,8 +12,10 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.chintu.assistant.R
+import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
@@ -21,15 +23,18 @@ import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.llm.LocalModel
+import com.chintu.assistant.reply.PendingReplies
 import com.chintu.assistant.core.Provider
 import com.chintu.assistant.ui.ChintuView
 import com.chintu.assistant.wake.WakeService
 import com.chintu.assistant.ui.padForSystemBars
+import com.google.android.material.button.MaterialButton
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import java.time.LocalDateTime
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 /** The panel shown by the assistant gesture, the notification's Talk button and the app. */
 class AssistActivity : AppCompatActivity() {
@@ -41,6 +46,7 @@ class AssistActivity : AppCompatActivity() {
     private var visible = false
     private var spoke = false
     private var retried = false
+    private var offered: String? = null
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
         contentResolver.query(uri, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null)?.use {
@@ -213,6 +219,7 @@ class AssistActivity : AppCompatActivity() {
 
     private fun run(text: String) {
         if (text.isBlank()) return
+        hideSuggestions()
         Messages(this).answer(text)?.let {
             say(it)
             return
@@ -263,13 +270,74 @@ class AssistActivity : AppCompatActivity() {
         status.text = text
         val asking = Contacts.pending() != null
         findViewById<View>(R.id.pick).visibility = if (asking) View.VISIBLE else View.GONE
+        Messages.takeShown()?.let(::suggest)
         // Asked out loud, so listen for the answer once the question has been spoken.
         val replying = Messages.takeListen()
         val next = if ((asking || replying) && spoke) ({ if (visible) listen() }) else null
         if (text.isNotEmpty()) Speaker.speak(this, text, done = next)
     }
 
+    /** Replies under the read-out message. Tapping one sends it. */
+    private fun suggest(conversation: String) {
+        val message = PendingReplies.get(conversation) ?: return
+        val ready = (listOfNotNull(message.draft) + listOf("Okay", "I'll call you back")).distinct().take(2)
+        offered = conversation
+        findViewById<LinearLayout>(R.id.suggestions).removeAllViews()
+        addButtons(conversation, ready)
+        val settings = Settings(this)
+        // A hosted model means the message leaves the phone, so that needs the switch.
+        if (settings.provider != Provider.LOCAL && !settings.suggestReplies) return
+        // Its own thread: a slow model must not hold up your next command.
+        thread {
+            val ideas = try {
+                LlmProtocol.suggestions(
+                    LlmClient(this).complete(
+                        LlmProtocol.SUGGEST_PROMPT,
+                        LlmProtocol.transcript(listOf(ChatLine(false, message.text))),
+                        LlmProtocol.REPLY_TOKENS,
+                    ),
+                )
+            } catch (e: LlmException) {
+                settings.log("No replies suggested: ${e.message}")
+                return@thread
+            }
+            runOnUiThread {
+                val still = PendingReplies.get(conversation)?.signature == message.signature
+                if (still && offered == conversation && !isDestroyed) addButtons(conversation, ideas - ready.toSet())
+            }
+        }
+    }
+
+    /**
+     * New buttons go above the ones already there. The sheet grows upwards, so nothing you are about to tap
+     * moves or changes.
+     */
+    private fun addButtons(conversation: String, replies: List<String>) {
+        val list = findViewById<LinearLayout>(R.id.suggestions)
+        list.visibility = View.VISIBLE
+        // Make room for the buttons.
+        orb.layoutParams = orb.layoutParams.apply { height = (ORB_SMALL * resources.displayMetrics.density).toInt() }
+        replies.forEachIndexed { index, reply ->
+            val button = layoutInflater.inflate(R.layout.item_suggestion, list, false) as MaterialButton
+            button.text = reply
+            button.setOnClickListener {
+                recognizer?.cancel()
+                Speaker.stop()
+                hideSuggestions()
+                spoke = false
+                say(Messages(this).send(conversation, reply))
+            }
+            list.addView(button, index)
+        }
+    }
+
+    private fun hideSuggestions() {
+        offered = null
+        findViewById<View>(R.id.suggestions).visibility = View.GONE
+    }
+
     companion object {
+        private const val ORB_SMALL = 110
         const val ACTION_LISTEN = "com.chintu.assistant.LISTEN"
         const val ACTION_READ = "com.chintu.assistant.READ_MESSAGE"
         const val ACTION_REPLY = "com.chintu.assistant.REPLY_MESSAGE"

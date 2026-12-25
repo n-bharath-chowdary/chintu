@@ -1,5 +1,6 @@
 package com.chintu.assistant.reply
 
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -15,7 +16,7 @@ import com.chintu.assistant.ui.MainActivity
 
 object Notifier {
     const val CHANNEL_RUNNING = "running"
-    private const val CHANNEL_MESSAGES = "messages"
+    const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_SENT = "sent"
     const val EDIT_KEY = "edited_reply"
 
@@ -47,26 +48,38 @@ object Notifier {
         context: Context, conversation: String, contact: Contact, incoming: String,
         suggestion: String? = null, noted: String? = null,
     ) {
-        val shown = incoming + noted?.let { "\nYou noted: $it" }.orEmpty()
+        // Arriving on a locked phone, it carries no words at all, whatever the phone's own privacy setting.
+        val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val words = if (locked) "Tap Read it" else incoming
+        val idea = suggestion.takeUnless { locked }
+        val shown = words + noted?.takeUnless { locked }?.let { "\nYou noted: $it" }.orEmpty()
         val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_chintu)
             .setContentTitle("${contact.name} (${contact.channel.label})")
-            .setContentText(incoming)
+            .setContentText(words)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(false)
             .setContentIntent(talk(context, conversation, AssistActivity.ACTION_READ))
+            // On a locked screen only the name shows; the words wait until you unlock and allow it.
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+                    .setSmallIcon(R.drawable.ic_chintu)
+                    .setContentTitle("Message from ${contact.name}")
+                    .setContentText("Unlock and tap Read it")
+                    .build(),
+            )
             .setOnlyAlertOnce(suggestion != null)
-        if (suggestion != null) {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$shown\n\nSuggested: $suggestion"))
+        if (idea != null) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$shown\n\nSuggested: $idea"))
                 .addAction(0, "Send suggestion", action(context, conversation, ReplyActionReceiver.SEND, false))
         } else {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(shown))
         }
         builder.addAction(0, "Read it", talk(context, conversation, AssistActivity.ACTION_READ))
             .addAction(0, "Reply", talk(context, conversation, AssistActivity.ACTION_REPLY))
-        if (suggestion == null) {
+        if (idea == null) {
             builder.addAction(
                 NotificationCompat.Action.Builder(0, "Type", action(context, conversation, ReplyActionReceiver.EDIT, true))
                     .addRemoteInput(RemoteInput.Builder(EDIT_KEY).setLabel("Your reply").build())

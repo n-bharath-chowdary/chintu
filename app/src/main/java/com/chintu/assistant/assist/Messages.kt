@@ -28,8 +28,12 @@ class Messages(private val context: Context) {
         val newest = chosen.firstOrNull()
             ?: return from?.let { PeopleBook(context).lastHeard(it) ?: "No new messages from $it." } ?: "No new messages."
         lastRead = newest.first
+        shown = newest.first
         listenNext = true
-        val words = chosen.reversed().joinToString(" ") { "${it.second.contact.name} says: ${it.second.text}." }
+        val words = chosen.reversed().joinToString(" ") {
+            val text = it.second.text.trim()
+            "${it.second.contact.name} says: $text" + if (text.lastOrNull() in listOf('.', '?', '!')) "" else "."
+        }
         val noted = PeopleBook(context).brief(newest.second.contact.name)?.let { " You noted: $it." }.orEmpty()
         return "$words$noted Say reply to answer."
     }
@@ -46,6 +50,7 @@ class Messages(private val context: Context) {
             else -> all.firstOrNull { it.first == lastRead } ?: all.firstOrNull()
         } ?: return "There's no message" + (to?.let { " from $it" } ?: "") + " to reply to."
         val name = target.second.contact.name
+        shown = target.first
         return words?.let { confirm(target.first, name, it) } ?: run {
             waiting = Waiting(target.first, null)
             listenNext = true
@@ -88,7 +93,8 @@ class Messages(private val context: Context) {
         return "To $name: $draft. Say send or cancel."
     }
 
-    private fun send(conversation: String, text: String): String {
+    /** A reply you tapped: the tap is your "send". */
+    fun send(conversation: String, text: String): String {
         waiting = null
         val pending = PendingReplies.get(conversation) ?: return "That message is gone. Reply in the app."
         return try {
@@ -110,6 +116,10 @@ class Messages(private val context: Context) {
         private var waiting: Waiting? = null
         private var lastRead: String? = null
         private var listenNext = false
+        private var shown: String? = null
+
+        /** Once after a message is read or answered: the chat to offer replies for. */
+        fun takeShown() = shown.also { shown = null }
 
         /** True once after something that expects a spoken answer. */
         fun takeListen() = listenNext.also { listenNext = false }

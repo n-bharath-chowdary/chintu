@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import com.chintu.assistant.reply.Notifier
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
 import com.chintu.assistant.calls.CallsActivity
@@ -71,6 +72,14 @@ class MainActivity : AppCompatActivity() {
         click(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
         click(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
         click(R.id.people) { startActivity(Intent(this, PeopleActivity::class.java)) }
+        click(R.id.lock_screen) {
+            Notifier.createChannels(this)
+            startActivity(
+                Intent(SystemSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(SystemSettings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(SystemSettings.EXTRA_CHANNEL_ID, Notifier.CHANNEL_MESSAGES),
+            )
+        }
         setUpNavigation(savedInstanceState?.getInt(TAB) ?: R.id.nav_home)
         setUpModel()
         setUpReplies()

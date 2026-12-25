@@ -49,4 +49,11 @@ class MessageRulesTest {
         assertNull(ReplyText.match("Sita", names))
         assertNull(ReplyText.match("Ravi", listOf("Ravi Kumar", "Ravi Teja")))
     }
+
+    @Test fun turnsTheModelsLinesIntoButtons() {
+        assertEquals(
+            listOf("Sure, tell me", "What time?", "Later please"),
+            com.chintu.assistant.core.LlmProtocol.suggestions("Here are three:\n1. Sure, tell me\n- What time?\n\n\"Later please\"\nOne too many"),
+        )
+    }
 }

@@ -137,6 +137,7 @@ download from Hugging Face, Gmail when you open Mail, and whatever your phone's 
 | When | What is sent |
 | --- | --- |
 | A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default) | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
+| A message is read to you and your model is **Groq or Gemini**, with **Also suggest a reply** on | That one message (cut at 500 characters), plus fixed instructions, to make the reply buttons. With the on-phone model nothing is sent |
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
@@ -167,7 +168,8 @@ Chintu never sends a chat message by itself. A new message appears as a notifica
 - "reply", then say the message; or "reply I'm on my way"; or "reply to Ravi saying ok"
 
 Chintu reads your words back and sends only when you say **send**. **Also suggest a reply** (off by
-default) adds a suggestion you can send with a tap; the on-phone model is small, so read it first.
+default) adds a suggestion to the alert itself. When a message is read, reply buttons appear under it and
+**a tap sends at once**. A message that arrives while the phone is locked shows only who wrote.
 
 ## People
 
