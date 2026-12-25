@@ -8,11 +8,11 @@ plugins {
 val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
 
 android {
-    namespace = "com.jarvis.assistant"
+    namespace = "com.chintu.assistant"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.jarvis.assistant"
+        applicationId = "com.chintu.assistant"
         minSdk = 29
         targetSdk = 35
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
@@ -24,7 +24,8 @@ android {
             create("stable") {
                 storeFile = file(keystorePath)
                 storeType = "pkcs12"
-                // Not a secret: the keystore file itself is what is kept private.
+                // Not a secret: the keystore file itself is what is kept private. The "jarvis" alias is
+                // the app's first name; changing it would break the keystore already in use.
                 storePassword = "jarvis-debug"
                 keyAlias = "jarvis"
                 keyPassword = "jarvis-debug"

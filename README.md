@@ -1,4 +1,4 @@
-# jarvis
+# Chintu
 
 A personal assistant for one Android phone (built with an Infinix on XOS in mind; no root).
 
@@ -25,11 +25,11 @@ pkg install openjdk-17
 ```
 
 ```bash
-keytool -genkeypair -keystore jarvis.p12 -storetype PKCS12 -alias jarvis -keyalg RSA -keysize 2048 -validity 10000 -storepass jarvis-debug -keypass jarvis-debug -dname "CN=Jarvis"
+keytool -genkeypair -keystore chintu.p12 -storetype PKCS12 -alias jarvis -keyalg RSA -keysize 2048 -validity 10000 -storepass jarvis-debug -keypass jarvis-debug -dname "CN=Chintu"
 ```
 
 ```bash
-base64 -w0 jarvis.p12
+base64 -w0 chintu.p12
 ```
 
 The alias and password above are what the build expects. Keep a copy of the keystore: without it you
@@ -39,7 +39,7 @@ Then run a build: **Actions →** latest **Build APK** run **→ Re-run all jobs
 
 ### 2. Download and install
 
-1. On the phone, sign in to GitHub in the browser, open this repository's **Releases** and download `jarvis.apk`.
+1. On the phone, sign in to GitHub in the browser, open this repository's **Releases** and download `chintu.apk`.
 2. Open it and allow your browser to install unknown apps.
 3. **If Play Protect blocks it** ("App blocked to protect your device"): Google blocks downloaded apps
    that read notifications in some countries, India reportedly among them. To install: Play Store →
@@ -48,10 +48,10 @@ Then run a build: **Actions →** latest **Build APK** run **→ Re-run all jobs
 
 ### 3. Set up
 
-Open Jarvis and work down the **Setup** list. The two that are easy to miss:
+Open Chintu and work down the **Setup** list. The two that are easy to miss:
 
 - **Restricted settings:** App info → ⋮ → *Allow restricted settings*, or notification access stays greyed out.
-- **XOS:** turn autostart on, set battery to unrestricted, and lock Jarvis in recent apps.
+- **XOS:** turn autostart on, set battery to unrestricted, and lock Chintu in recent apps.
 
 Then paste a free API key from [Groq](https://console.groq.com/keys) (recommended) or
 [Google AI Studio](https://aistudio.google.com/apikey), press **Save** and **Test**. The key is encrypted
@@ -90,11 +90,11 @@ with the Android Keystore and stays on the phone. If a model is retired, type a 
 
 ## Not in this version
 
-- **Wake word ("Hey Jarvis").** Possible with an on-device detector in a microphone foreground service.
+- **Wake word ("Hey Chintu").** Possible with an on-device detector in a microphone foreground service.
   Android shows the mic indicator the whole time, it costs battery, and XOS may stop it.
 - **Call screening and answering.** Android lets an app chosen as the call-screening app see the number and
   silence or reject a call, and an app with permission can pick up a ringing call. A normal app **cannot
-  hear the other person or speak into the call**, so Jarvis cannot hold a phone conversation on this phone
+  hear the other person or speak into the call**, so Chintu cannot hold a phone conversation on this phone
   without root. The realistic route is forwarding calls to a paid cloud telephony number that runs the voice agent.
 - **Tapping inside other apps** with an accessibility service (for example pressing play or send).
   Possible, but it is a very powerful permission with the same install blocks as above.

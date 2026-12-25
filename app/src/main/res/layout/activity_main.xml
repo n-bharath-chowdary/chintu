@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/talk" android:text="Talk to Jarvis"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/talk" android:text="Talk to Chintu"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Setup" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_notifications" android:text="1. Show notifications" />
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_notifications" android:text="Allow notifications"/>
@@ -14,12 +14,12 @@
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_mic" android:text="Allow microphone"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_battery" android:text="5. Battery: unrestricted" />
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_battery" android:text="Allow unrestricted battery"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="6. Infinix / XOS autostart (I can't check this). Look for Phone Master → Toolbox → Auto-start management, or search Settings for &quot;auto-start&quot;, and switch Jarvis on. In App info → Battery choose &quot;Unrestricted&quot; or &quot;No restrictions&quot;. Names differ between XOS versions." android:paddingTop="8dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="6. Infinix / XOS autostart (I can't check this). Look for Phone Master → Toolbox → Auto-start management, or search Settings for &quot;auto-start&quot;, and switch Chintu on. In App info → Battery choose &quot;Unrestricted&quot; or &quot;No restrictions&quot;. Names differ between XOS versions." android:paddingTop="8dp"/>
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_autostart" android:text="Open App info"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="7. Lock Jarvis in recent apps: open Recents, then long-press or pull down the Jarvis card and tap the lock icon." android:paddingTop="8dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="7. Lock Chintu in recent apps: open Recents, then long-press or pull down the Chintu card and tap the lock icon." android:paddingTop="8dp"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_assistant" android:text="8. Default digital assistant (optional)" />
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_assistant" android:text="Choose assistant app"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pick Jarvis under &quot;Digital assistant app&quot;. This replaces Folax or Google for the assistant gesture." />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pick Chintu under &quot;Digital assistant app&quot;. This replaces Folax or Google for the assistant gesture." />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Language model" />
     <Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" android:minHeight="48dp"/>
     <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/api_key" android:hint="API key" android:inputType="textPassword" android:importantForAutofill="no"/>
