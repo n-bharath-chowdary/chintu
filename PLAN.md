@@ -18,6 +18,7 @@ Replies are drafted for approval. Automatic sending is opt-in, per contact.
 - **By default the model runs on the phone** (Gemma 4 E2B, downloaded once, 2.5 GB). Owner's decision, accepting the cost in storage, RAM and battery.
 - Hosted providers (Groq, Gemini) stay as options, each with the user's own free API key. Keep the provider swappable.
 - Never fall back from the phone to a hosted model on its own.
+- With a hosted model chosen: if it hits a limit or does not answer, try the other hosted one (only with its own key saved), then the phone. Owner's decision.
 
 ## Style
 Every reply and explanation is short, crisp and to the point. Fewer tokens.

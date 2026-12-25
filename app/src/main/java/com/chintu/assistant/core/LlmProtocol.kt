@@ -71,6 +71,16 @@ object LlmProtocol {
     fun commandPrompt(now: LocalDateTime): String =
         "$COMMAND_RULES\nNow it is ${now.truncatedTo(ChronoUnit.MINUTES)} (${now.dayOfWeek.name.lowercase()})."
 
+    /**
+     * Which models to ask, in order, when [chosen] is selected: it, then the other hosted one if you saved its key,
+     * then the phone. The phone never hands over to a hosted one, which would send text off it unasked.
+     */
+    fun fallbackOrder(chosen: Provider, hasKey: (Provider) -> Boolean, phoneReady: Boolean): List<Provider> {
+        if (chosen == Provider.LOCAL) return listOf(Provider.LOCAL)
+        val others = Provider.entries.filter { it != chosen && it != Provider.LOCAL && hasKey(it) }
+        return listOf(chosen) + others + listOfNotNull(Provider.LOCAL.takeIf { phoneReady })
+    }
+
     fun transcript(history: List<ChatLine>): String =
         history.takeLast(MAX_HISTORY)
             .filterNot { SensitiveFilter.isSensitive(it.text) }

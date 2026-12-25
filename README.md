@@ -68,6 +68,10 @@ Prefer a hosted model? In **Setup**, choose Groq or Gemini and paste a free key 
 [Groq](https://console.groq.com/keys) or [Google AI Studio](https://aistudio.google.com/apikey). It is encrypted
 with the Android Keystore and stays on the phone.
 
+**Backups:** if the hosted model you chose hits its limit or does not answer, Chintu tries the other hosted one
+(only if you saved its key), then the on-phone model (only if downloaded). **Activity** says when that happens.
+With the on-phone model chosen, nothing ever switches to a hosted one.
+
 ## Using it
 
 ### Messages
@@ -139,7 +143,8 @@ and forgetting someone in Chintu does not delete them.
 **On the phone (the default): nothing is sent to a model.** The only connections are the one-time model
 download from Hugging Face, Gmail when you open Mail, and whatever your phone's speech service does.
 
-**If you choose Groq or Gemini**, this goes to that provider:
+**If you choose Groq or Gemini**, this goes to that provider, or to the other one when yours cannot answer and
+you saved a key for both. So with both keys saved, expect either company to receive it:
 
 | When | What is sent |
 | --- | --- |
