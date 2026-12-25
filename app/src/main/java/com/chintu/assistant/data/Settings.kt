@@ -60,6 +60,20 @@ class Settings(context: Context) {
         get() = prefs.getFloat("voice_pitch", 1f)
         set(value) = prefs.edit().putFloat("voice_pitch", value).apply()
 
+    /** Send finished call recordings to Gemini to be written down. Off unless you turn it on. */
+    var transcribeCalls: Boolean
+        get() = prefs.getBoolean("transcribe_calls", false)
+        set(value) = prefs.edit().putBoolean("transcribe_calls", value).apply()
+
+    var greetCaller: Boolean
+        get() = prefs.getBoolean("greet_caller", true)
+        set(value) = prefs.edit().putBoolean("greet_caller", value).apply()
+
+    /** Played on the speaker after Answer with Chintu. */
+    var greeting: String
+        get() = prefs.getString("greeting", "")!!.ifEmpty { "Hello, this is Chintu, the assistant. How can I help you?" }
+        set(value) = prefs.edit().putString("greeting", value.trim()).apply()
+
     /** Things you asked Chintu to remember, newest last. */
     var notes: List<String>
         get() = lines("notes")

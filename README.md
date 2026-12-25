@@ -106,12 +106,26 @@ Chintu's voice, speed and pitch, and the language you speak to it, are under **S
 tap **Pick contact** (the way to choose a contact saved only with emoji). It remembers the answer.
 It never guesses between two contacts. Allow **Phone calls** in Setup, or it only fills in the dialer.
 
-### Answer with Chintu
+### Chintu's call screen
 
-While the phone rings, an **Answer with Chintu** button floats over the call screen, and the call
-notification has the same button (the only one on a locked phone). It picks up; you do the talking.
-It needs Chintu as the call screener, the permissions on the **Calls** screen and **display over other
-apps**. Not yet tried on a real phone.
+Open **Calls → Make Chintu my phone app**. Every call then shows on Chintu's screen, also when the
+phone is locked, with **Answer with Chintu**, which picks up on speaker and records. You do the talking.
+To go back, change the phone app under your phone's **Default apps**. Recents and contacts stay in your
+old phone app. If Android refuses, use App info → ⋮ → *Allow restricted settings* and try again.
+
+**Recording** needs **Calls → Turn on call recording** (accessibility access, used only for the
+microphone). Files are in `Music/Chintu calls`. Some phones give silence during calls; Chintu then says
+so and keeps no file. Tell the other person, and check the law where you are.
+
+**Written transcript** is off until you turn on **Write the call down with Gemini**. It sends the whole
+recording, both voices, to Google with your Gemini key, and saves the text in `Documents/Chintu calls`.
+The notification can put it in your notes app.
+
+**Greeting:** after answering, Chintu plays one line on the speaker. The phone may remove it from the
+call, so the other person may not hear it. Chintu cannot hold a conversation with them.
+
+Without the phone app role, a floating **Answer with Chintu** button and a notification button remain.
+None of this has been tried on a real phone.
 
 ## What is sent, and to whom
 
@@ -126,6 +140,9 @@ download from Hugging Face, Gmail when you open Mail, and whatever your phone's 
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
+
+**With "Write the call down with Gemini" on** (off by default, whichever model you chose), each call
+recording goes to Google whole, including the other person's voice, plus fixed instructions.
 
 Nothing else is sent to it. Calendar entries, contacts, call numbers and your keys are
 never sent to it. Your mail goes only between the phone and Gmail, and texts go through your SIM.
@@ -169,10 +186,8 @@ Emoji are removed from text before the on-phone model sees it: its engine crashe
 
 ## What Android does not allow, and what is not built
 
-- **Chintu cannot talk to a caller.** Without root, an app cannot hear the other side of a phone call or
-  speak into it, or record it: Android reserves
-  [call audio](https://developer.android.com/reference/android/media/MediaRecorder.AudioSource) for
-  system apps. It can answer (on your word), screen, silence, reject, text and announce. A voice agent
+- **Chintu cannot talk to a caller.** Without root, Android gives no app a way to put its voice into a
+  phone call. It can answer (on your word), screen, silence, reject, text and announce. A voice agent
   that talks to callers would need calls forwarded to a paid cloud telephony number.
 - **Tapping inside other apps** with an accessibility service. Not built.
 - Automatic email replies, mail notifications, attachments, "reply all", images and voice

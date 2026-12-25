@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
+<com.chintu.assistant.ui.AuroraView android:layout_width="match_parent" android:layout_height="match_parent" />
+<ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingVertical="32dp">
+    <TextView style="@style/T.Caption" android:id="@+id/state" android:gravity="center" android:textSize="16sp" />
+    <TextView style="@style/T.Display" android:id="@+id/who" android:gravity="center" android:layout_marginTop="12dp" />
+    <Chronometer android:id="@+id/time" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="18sp" android:textColor="@color/muted" android:layout_marginTop="8dp" />
+    <TextView style="@style/T.Caption" android:id="@+id/note" android:gravity="center" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" />
+    <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <LinearLayout android:id="@+id/sims" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    <GridLayout android:id="@+id/keypad" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:columnCount="3" />
+    <LinearLayout android:id="@+id/ringing" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <com.google.android.material.button.MaterialButton android:id="@+id/answer_chintu" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Answer with Chintu" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/answer" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Answer" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/decline" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Decline" app:backgroundTint="@color/coral" android:textColor="@color/on_accent" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/decline_text" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Decline and send a text" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/during" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <com.google.android.material.button.MaterialButton android:id="@+id/mute" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Mute" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/speaker" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Speaker" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/record" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Record" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/keypad_toggle" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Keypad" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/hold" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Hold" />
+    </LinearLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/hang_up" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Hang up" app:backgroundTint="@color/coral" android:textColor="@color/on_accent" />
+</LinearLayout>
+</ScrollView>
+</FrameLayout>

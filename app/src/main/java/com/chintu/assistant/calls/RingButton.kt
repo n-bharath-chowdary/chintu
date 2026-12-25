@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import com.chintu.assistant.R
+import com.chintu.assistant.data.Settings
 
 /**
  * "Answer with Chintu", floating over the phone's call screen while it rings. Android shows nothing of
@@ -33,7 +34,14 @@ object RingButton {
     fun show(context: Context) {
         val app = context.applicationContext
         // Without the phone state the button couldn't tell when to leave, so it isn't shown.
-        if (!canDrawOverlays(app) || app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return
+        if (!canDrawOverlays(app)) {
+            Settings(app).log("No button over the call: allow display over other apps on the Calls screen.")
+            return
+        }
+        if (app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            Settings(app).log("No button over the call: allow phone calls on the Calls screen.")
+            return
+        }
         hide()
         val density = app.resources.displayMetrics.density
         fun px(dp: Int) = (dp * density).toInt()

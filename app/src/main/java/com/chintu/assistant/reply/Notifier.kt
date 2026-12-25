@@ -83,6 +83,26 @@ object Notifier {
         post(context, id(conversation), notification)
     }
 
+    /** A written-down call, with a button to put it in the phone's notes app. */
+    fun transcript(context: Context, name: String, words: String) {
+        val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Call $name").putExtra(Intent.EXTRA_TEXT, words.take(100_000))
+        val chooser = PendingIntent.getActivity(
+            context, id(name), Intent.createChooser(share, "Save the call in"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_SENT)
+            .setSmallIcon(R.drawable.ic_chintu)
+            .setContentTitle("Call written down")
+            .setContentText(name)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(chooser)
+            .addAction(0, "Save in notes app", chooser)
+            .setAutoCancel(true)
+            .build()
+        post(context, id("call $name"), notification)
+    }
+
     /** An incoming call. [answer] and [reject] add their buttons. */
     fun call(context: Context, conversation: String, title: String, reject: PendingIntent?, answer: PendingIntent?) {
         val builder = NotificationCompat.Builder(context, CHANNEL_SENT)

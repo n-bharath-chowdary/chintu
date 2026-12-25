@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_label">Chintu call recording</string>
+    <string name="capture_description">Lets Chintu use the microphone during a call so it can record it. It does not read your screen or what you type.</string>
+</resources>
