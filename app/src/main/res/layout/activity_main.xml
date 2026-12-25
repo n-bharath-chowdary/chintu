@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/talk" android:text="Talk to Jarvis"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Setup" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_notifications" android:text="1. Show notifications" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_notifications" android:text="Allow notifications"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="2. Allow restricted settings. Android blocks notification access for downloaded apps until you do this: open App info, tap ⋮ (top right), then &quot;Allow restricted settings&quot;. If ⋮ is missing, try step 3 once first, then come back." />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_restricted" android:text="Open App info"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_listener" android:text="3. Notification access" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_listener" android:text="Open notification access"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_mic" android:text="4. Microphone" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_mic" android:text="Allow microphone"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_battery" android:text="5. Battery: unrestricted" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_battery" android:text="Allow unrestricted battery"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="6. Infinix / XOS autostart (I can't check this). Look for Phone Master → Toolbox → Auto-start management, or search Settings for &quot;auto-start&quot;, and switch Jarvis on. In App info → Battery choose &quot;Unrestricted&quot; or &quot;No restrictions&quot;. Names differ between XOS versions." android:paddingTop="8dp"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_autostart" android:text="Open App info"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="7. Lock Jarvis in recent apps: open Recents, then long-press or pull down the Jarvis card and tap the lock icon." android:paddingTop="8dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_assistant" android:text="8. Default digital assistant (optional)" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_assistant" android:text="Choose assistant app"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pick Jarvis under &quot;Digital assistant app&quot;. This replaces Folax or Google for the assistant gesture." />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Language model" />
+    <Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" android:minHeight="48dp"/>
+    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/api_key" android:hint="API key" android:inputType="textPassword" android:importantForAutofill="no"/>
+    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model" android:hint="Model name" android:inputType="textNoSuggestions" android:importantForAutofill="no"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/save_key" android:text="Save"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/test_key" android:text="Test"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/test_result" android:text="" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/privacy" android:text="" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Replies" />
+    <Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:text="Draft replies for me to approve" android:paddingVertical="8dp"/>
+    <Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/auto_switch" android:text="Auto-reply to the contacts ticked below" android:paddingVertical="8dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sent to the model: the text of up to the last 6 messages shown in that chat notification, including your own. No names or numbers are added, but whatever is written in the messages goes. Messages that look like codes, passwords or account numbers stay on the phone. Group chats are ignored. With both switches off, nothing from messages is sent." />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Contacts that may be auto-replied" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="People appear here after they message you. You can also add a name exactly as the notification shows it." />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contacts" android:orientation="vertical"/>
+    <Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_channel" android:minHeight="48dp"/>
+    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_name" android:hint="Contact name or number" android:inputType="textPersonName" android:importantForAutofill="no"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_contact" android:text="Add contact"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Running" />
+    <Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/run_switch" android:text="Stay running (permanent notification)" android:paddingVertical="8dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Activity" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/refresh" android:text="Refresh"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/log" android:text="" android:textSize="12sp" android:textIsSelectable="true"/>
+    </LinearLayout>
+</ScrollView>

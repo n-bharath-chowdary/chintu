@@ -1,0 +1,12 @@
+<resources>
+    <style name="AppTheme" parent="android:Theme.DeviceDefault.DayNight"/>
+    <style name="AssistTheme" parent="android:Theme.DeviceDefault.Light.Dialog.NoActionBar">
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+    <style name="Heading">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingTop">24dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+</resources>

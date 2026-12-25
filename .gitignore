@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+*.apk
+*.keystore
+*.jks
+*.p12
+*.b64
+.solofounder/
