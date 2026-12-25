@@ -476,6 +476,7 @@ class MainActivity : AppCompatActivity() {
         val steps = steps()
         val left = steps.count { it.done == false }
         text(R.id.setup_progress, if (left == 0) "Everything Android can check is on." else "$left still off.")
+        text(R.id.version, "Version ${packageManager.getPackageInfo(packageName, 0).versionName}")
         // What still needs doing comes first.
         for (step in steps.sortedBy { if (it.done == false) 0 else if (it.done == null) 1 else 2 }) {
             val card = LayoutInflater.from(this).inflate(R.layout.item_step, list, false)
