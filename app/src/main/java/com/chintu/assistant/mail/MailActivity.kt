@@ -57,6 +57,11 @@ class MailActivity : AppCompatActivity() {
             settings.gmailAddress = if (typed.isEmpty() || '@' in typed) typed else "$typed@gmail.com"
             address.setText(settings.gmailAddress)
             val password = view<EditText>(R.id.password).text.toString().filterNot(Char::isWhitespace)
+            if (password.isNotEmpty() && !MailText.isAppPassword(password)) {
+                view<EditText>(R.id.password).setText("")
+                status(NEEDS_APP_PASSWORD)
+                return@setOnClickListener
+            }
             if (password.isNotEmpty()) secrets.put(PASSWORD, password)
             view<EditText>(R.id.password).setText("")
             showAccount(false)
@@ -100,7 +105,12 @@ class MailActivity : AppCompatActivity() {
                     { status(""); done(result) }
                 }
             } catch (e: AuthenticationFailedException) {
-                ({ status("Gmail refused the login: ${e.message}. It needs the 16-letter app password, not your normal password.") })
+                // Show the way to fix it here, not behind another button.
+                ({
+                    settings.log("Gmail refused the login: ${e.message}")
+                    showAccount(true)
+                    status(NEEDS_APP_PASSWORD)
+                })
             } catch (e: MessagingException) {
                 ({ status("Mail problem: ${e.message}") })
             } catch (e: LlmException) {
@@ -189,6 +199,8 @@ class MailActivity : AppCompatActivity() {
     }
 
     private companion object {
+        const val NEEDS_APP_PASSWORD = "Gmail won't take your normal password. Tap Get an app password below, " +
+            "copy the 16 letters Google shows, paste them here and save."
         const val PASSWORD = "gmail_app_password"
     }
 }

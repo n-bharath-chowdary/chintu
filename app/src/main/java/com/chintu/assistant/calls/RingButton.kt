@@ -20,7 +20,7 @@ import com.chintu.assistant.R
 import com.chintu.assistant.data.Settings
 
 /**
- * "Answer with Chintu", floating over the phone's call screen while it rings. Android shows nothing of
+ * "Answer and record", floating over the phone's call screen while it rings. Android shows nothing of
  * this kind over the lock screen, so the call notification carries the same button.
  */
 object RingButton {
@@ -46,7 +46,7 @@ object RingButton {
         val density = app.resources.displayMetrics.density
         fun px(dp: Int) = (dp * density).toInt()
         val button = TextView(app).apply {
-            text = "Answer with Chintu"
+            text = "Answer and record"
             textSize = 18f
             setTextColor(app.getColor(R.color.on_accent))
             setPadding(px(28), px(18), px(28), px(18))

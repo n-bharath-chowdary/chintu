@@ -18,6 +18,3 @@
 
 # The wake word library's native code reads these classes' fields by name.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
-
-# Shizuku starts the call helper by its class name.
--keep class com.chintu.assistant.calls.CallBridge { *; }

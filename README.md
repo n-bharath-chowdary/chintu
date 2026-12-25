@@ -79,8 +79,9 @@ encrypted with the Android Keystore and stays on the phone. If a model is retire
   It is encrypted on the phone and never logged. Chintu connects only when you ask; it does not poll.
 - **Why not "Sign in with Google"?** Reading mail that way needs a
   [restricted permission](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification):
-  your own Google Cloud project, and either Google's review with a security assessment, or test mode,
-  where [sign-ins expire after 7 days](https://support.google.com/cloud/answer/15549945).
+  a Google Cloud project, and for an app anyone can install, Google's review with a security assessment.
+  Without the review it is capped at 100 people, who must click past an "unverified app" warning, and in
+  test mode [sign-ins expire after 7 days](https://support.google.com/cloud/answer/15549945).
   An app password needs none of that.
 - **Calendar:** tap **Allow calendar**. It reads the calendars already synced to the phone (the app
   password is not used for this).
@@ -109,7 +110,7 @@ It never guesses between two contacts. Allow **Phone calls** in Setup, or it onl
 ### Chintu's call screen
 
 Open **Calls → Make Chintu my phone app**. Every call then shows on Chintu's screen, also when the
-phone is locked, with **Answer with Chintu**, which picks up on speaker and records. You do the talking, and
+phone is locked, with **Answer and record**, which picks up on speaker and records. You do the talking, and
 the screen then shows only Hang up; **Show controls** brings back the rest.
 To go back, change the phone app under your phone's **Default apps**. Recents and contacts stay in your
 old phone app. If Android refuses, use App info → ⋮ → *Allow restricted settings* and try again.
@@ -124,7 +125,7 @@ The notification can put it in your notes app.
 
 Chintu cannot speak to the caller: a greeting played on the speaker reaches you, not them.
 
-Without the phone app role, a floating **Answer with Chintu** button and a notification button remain.
+Without the phone app role, a floating **Answer and record** button and a notification button remain.
 None of this has been tried on a real phone.
 
 ## What is sent, and to whom
@@ -185,22 +186,6 @@ the call screen. **People** lists the pages, can forget one, and can copy them t
 `Documents/Chintu people` as Markdown for Obsidian. Copies there can be read by other apps with file
 access, and forgetting someone in Chintu does not delete them. Notes stay off the call screen while the
 phone is locked.
-
-## Chintu talks to your caller
-
-No ordinary Android app may put sound into a phone call. Chintu does it through
-[Shizuku](https://shizuku.rikka.app/), which lets a small helper run with the access a computer on a USB
-cable would have. The helper's whole interface is in `ICallBridge.aidl`: check the phone, start and stop
-call sound. **Shizuku access is powerful**: allow only apps you trust.
-
-Needs Android 14 or newer, a phone whose sound system allows it (the Calls screen tells you), and Chintu
-as the phone app. Install Shizuku, pair and start it (again after every restart), then tap **Allow and
-check this phone** on the Calls screen.
-
-On **Answer with Chintu** your microphone is muted, Chintu greets the caller, listens and replies, then
-ends the call. **I'll talk** hands the call to you. Without **Reply to what they say**, nothing leaves the
-phone: Chintu takes the message. With it, each thing the caller says goes to Google Gemini. Both voices
-are saved in `Music/Chintu calls`. If Chintu can't talk, the speaker comes on and it says why.
 
 ## Commands
 

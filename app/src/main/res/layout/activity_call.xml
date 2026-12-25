@@ -17,7 +17,7 @@
     <GridLayout android:id="@+id/keypad" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginBottom="16dp" android:columnCount="3" />
 
     <LinearLayout android:id="@+id/ringing" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-        <com.google.android.material.button.MaterialButton android:id="@+id/answer_chintu" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="64dp" android:textSize="18sp" app:cornerRadius="32dp" android:text="Answer with Chintu" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/answer_chintu" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="64dp" android:textSize="18sp" app:cornerRadius="32dp" android:text="Answer and record" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="28dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
                 <com.google.android.material.button.MaterialButton android:id="@+id/decline" style="@style/B" android:layout_width="72dp" android:layout_height="72dp" android:minWidth="0dp" android:padding="0dp" android:contentDescription="Decline" app:cornerRadius="36dp" app:backgroundTint="@color/coral" app:icon="@drawable/ic_call_end" app:iconSize="30dp" app:iconPadding="0dp" app:iconGravity="textStart" app:iconTint="@color/on_accent" />
@@ -32,7 +32,6 @@
     </LinearLayout>
 
     <LinearLayout android:id="@+id/active" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-        <com.google.android.material.button.MaterialButton android:id="@+id/take_over" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:text="I'll talk" android:visibility="gone" />
         <LinearLayout android:id="@+id/controls" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:id="@+id/extras" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
                 <com.google.android.material.button.MaterialButton android:id="@+id/record" style="@style/B.Tonal" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:paddingHorizontal="4dp" android:text="Record" />

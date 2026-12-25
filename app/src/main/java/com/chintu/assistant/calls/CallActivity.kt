@@ -42,7 +42,6 @@ class CallActivity : AppCompatActivity() {
         click(R.id.decline) { end() }
         click(R.id.decline_text) { declineWithText() }
         click(R.id.hang_up) { end() }
-        click(R.id.take_over) { Calls.service?.takeOver() }
         click(R.id.mute) { Calls.service?.let { it.setMuted(!(it.callAudioState?.isMuted ?: false)) } }
         click(R.id.speaker) { toggleSpeaker() }
         click(R.id.record) { if (CallRecorder.recording) CallRecorder.stop(this) else record(); show() }
@@ -88,16 +87,21 @@ class CallActivity : AppCompatActivity() {
         intent.action = null
     }
 
+    /** Picks up on speaker and records. You still do the talking. */
     private fun answerWithChintu() {
         val call = Calls.current() ?: return
         if (call.state != Call.STATE_RINGING) return
-        Calls.service?.answerWithChintu(call)
+        call.answer(VideoProfile.STATE_AUDIO_ONLY)
+        @Suppress("DEPRECATION")
+        Calls.service?.setAudioRoute(CallAudioState.ROUTE_SPEAKER)
+        Calls.withChintu = true
+        record()
     }
 
     private fun record() {
         val call = Calls.current() ?: return
         val problem = CallRecorder.start(this, Calls.who(this, call))
-        Calls.note = problem ?: "Recording. Tell the other person."
+        findViewById<TextView>(R.id.note).text = problem ?: "Recording. Tell the other person."
     }
 
     private fun toggleSpeaker() {
@@ -153,8 +157,6 @@ class CallActivity : AppCompatActivity() {
                 stop()
             }
         }
-        findViewById<TextView>(R.id.note).text = Calls.note
-        findViewById<View>(R.id.take_over).visibility = if (Calls.service?.talking == true) View.VISIBLE else View.GONE
         val screen = findViewById<View>(R.id.root)
         arrange(screen, ringing, choosing, Calls.withChintu, moreOpen, keypadOpen && talking)
         val audio = Calls.service?.callAudioState

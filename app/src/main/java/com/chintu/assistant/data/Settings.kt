@@ -1,7 +1,6 @@
 package com.chintu.assistant.data
 
 import android.content.Context
-import com.chintu.assistant.core.CallTalk
 import com.chintu.assistant.core.Provider
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,16 +50,6 @@ class Settings(context: Context) {
     var transcribeCalls: Boolean
         get() = prefs.getBoolean("transcribe_calls", false)
         set(value) = prefs.edit().putBoolean("transcribe_calls", value).apply()
-
-    /** While Chintu answers a call, send what the caller says to Gemini so it can reply to them. */
-    var callTalk: Boolean
-        get() = prefs.getBoolean("call_talk", false)
-        set(value) = prefs.edit().putBoolean("call_talk", value).apply()
-
-    /** What Chintu says first when it takes a call. */
-    var greeting: String
-        get() = prefs.getString("greeting", null)?.takeIf { it.isNotBlank() } ?: CallTalk.GREETING
-        set(value) = prefs.edit().putString("greeting", value.trim()).apply()
 
     /** Keep a page on each person: your notes about them and their messages. */
     var rememberPeople: Boolean

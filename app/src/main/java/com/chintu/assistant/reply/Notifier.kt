@@ -153,7 +153,7 @@ object Notifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setTimeoutAfter(60_000)
             .setSilent(true)
-        if (answer != null) builder.addAction(0, "Answer with Chintu", answer)
+        if (answer != null) builder.addAction(0, "Answer and record", answer)
         if (reject != null) builder.addAction(0, "Reject + text", reject)
         post(context, id(conversation), builder.build())
     }

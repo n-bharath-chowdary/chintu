@@ -90,15 +90,6 @@
         <receiver android:name=".calls.CallActionReceiver" android:exported="false"/>
 
         <!-- What Android asks of a phone app: a number pad and a call screen. -->
-        <!-- Lets the Shizuku app hand over its connection; only it and the system can reach this. -->
-        <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:enabled="true"
-            android:exported="true"
-            android:multiprocess="false"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
-
         <activity android:name=".ui.PeopleActivity" android:exported="false"/>
 
         <activity android:name=".calls.DialActivity" android:exported="true" android:label="Chintu phone">
