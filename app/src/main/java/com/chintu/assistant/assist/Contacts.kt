@@ -123,7 +123,7 @@ class Contacts(private val context: Context) {
         return if (allowed(Manifest.permission.CALL_PHONE)) {
             open(Intent(Intent.ACTION_CALL, uri), "Calling ${person.name}")
         } else {
-            open(Intent(Intent.ACTION_DIAL, uri), "Tap call. Allow phone calls in Setup and I'll dial for you.")
+            open(Intent(Intent.ACTION_DIAL, uri), "Tap call. Allow dialing in Setup and I'll call for you.")
         }
     }
 
