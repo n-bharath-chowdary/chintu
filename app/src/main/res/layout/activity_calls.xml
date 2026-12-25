@@ -13,11 +13,6 @@
     <TextView style="@style/T.Title" android:id="@+id/recording_state" android:text="" android:layout_marginTop="20dp" />
     <TextView style="@style/T.Caption" android:text="Needs accessibility access. Records on speaker into Music/Chintu calls. Tell the other person you are recording." android:layout_marginTop="8dp" />
     <com.google.android.material.button.MaterialButton android:id="@+id/allow_recording" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Turn on call recording" />
-    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/greet" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="52dp" android:textSize="16sp" android:text="Play a greeting after answering" />
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:hint="Greeting">
-        <com.google.android.material.textfield.TextInputEditText android:id="@+id/greeting" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapSentences|textMultiLine" android:importantForAutofill="no" />
-    </com.google.android.material.textfield.TextInputLayout>
-    <TextView style="@style/T.Caption" android:text="It plays on your speaker. The phone may remove it from the call, so ask the other person whether they heard it." android:layout_marginTop="8dp" />
     <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/transcribe" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="52dp" android:textSize="16sp" android:text="Write the call down with Gemini" />
     <TextView style="@style/T.Caption" android:text="Sends the recording, both voices, to Google with your Gemini key from Setup. The text is saved in Documents/Chintu calls and can go to your notes app." />
 </LinearLayout>

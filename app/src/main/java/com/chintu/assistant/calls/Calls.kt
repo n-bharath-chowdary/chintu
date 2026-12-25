@@ -13,6 +13,9 @@ object Calls {
     val all = mutableListOf<Call>()
     var service: ChintuCallService? = null
 
+    /** This call was picked up with Answer with Chintu, so its screen starts bare. */
+    var withChintu = false
+
     /** The call screen, while it is showing. */
     var watcher: (() -> Unit)? = null
 

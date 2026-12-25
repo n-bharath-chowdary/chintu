@@ -20,13 +20,9 @@ object Speaker {
     private val LANGUAGES = setOf("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur")
 
     /** [ringing] plays on the ringtone stream, so it can be heard while the phone rings. */
-    fun speak(context: Context, text: String, ringing: Boolean = false, loud: Boolean = false, done: (() -> Unit)? = null) {
+    fun speak(context: Context, text: String, ringing: Boolean = false, done: (() -> Unit)? = null) {
         after = done
-        usage = when {
-            ringing -> AudioAttributes.USAGE_NOTIFICATION_RINGTONE
-            loud -> AudioAttributes.USAGE_MEDIA // Out of the loudspeaker during a call.
-            else -> AudioAttributes.USAGE_ASSISTANT
-        }
+        usage = if (ringing) AudioAttributes.USAGE_NOTIFICATION_RINGTONE else AudioAttributes.USAGE_ASSISTANT
         val app = context.applicationContext
         val engine = tts
         if (engine != null && ready) {

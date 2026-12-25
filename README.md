@@ -109,7 +109,8 @@ It never guesses between two contacts. Allow **Phone calls** in Setup, or it onl
 ### Chintu's call screen
 
 Open **Calls → Make Chintu my phone app**. Every call then shows on Chintu's screen, also when the
-phone is locked, with **Answer with Chintu**, which picks up on speaker and records. You do the talking.
+phone is locked, with **Answer with Chintu**, which picks up on speaker and records. You do the talking, and
+the screen then shows only Hang up; **Show controls** brings back the rest.
 To go back, change the phone app under your phone's **Default apps**. Recents and contacts stay in your
 old phone app. If Android refuses, use App info → ⋮ → *Allow restricted settings* and try again.
 
@@ -121,8 +122,7 @@ so and keeps no file. Tell the other person, and check the law where you are.
 recording, both voices, to Google with your Gemini key, and saves the text in `Documents/Chintu calls`.
 The notification can put it in your notes app.
 
-**Greeting:** after answering, Chintu plays one line on the speaker. The phone may remove it from the
-call, so the other person may not hear it. Chintu cannot hold a conversation with them.
+Chintu cannot speak to the caller: a greeting played on the speaker reaches you, not them.
 
 Without the phone app role, a floating **Answer with Chintu** button and a notification button remain.
 None of this has been tried on a real phone.

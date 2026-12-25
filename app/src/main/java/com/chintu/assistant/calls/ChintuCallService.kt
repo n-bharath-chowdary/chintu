@@ -10,7 +10,6 @@ import android.telecom.CallAudioState
 import android.telecom.InCallService
 import androidx.core.app.NotificationCompat
 import com.chintu.assistant.R
-import com.chintu.assistant.assist.Speaker
 import com.chintu.assistant.wake.WakeService
 
 /** Android hands every call to this when Chintu is the phone app; [CallActivity] shows it. */
@@ -36,7 +35,7 @@ class ChintuCallService : InCallService() {
         call.unregisterCallback(callback)
         Calls.all.remove(call)
         if (Calls.all.isEmpty()) {
-            Speaker.stop()
+            Calls.withChintu = false
             CallRecorder.stop(this)
             WakeService.release()
         } else {

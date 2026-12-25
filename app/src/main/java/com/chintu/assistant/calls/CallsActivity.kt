@@ -18,7 +18,6 @@ import android.view.LayoutInflater
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
-import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 
@@ -62,14 +61,6 @@ class CallsActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.dial).setOnClickListener { startActivity(Intent(this, DialActivity::class.java)) }
         findViewById<MaterialButton>(R.id.allow_recording).setOnClickListener {
             startActivity(Intent(SystemSettings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-        findViewById<MaterialSwitch>(R.id.greet).apply {
-            isChecked = settings.greetCaller
-            setOnCheckedChangeListener { _, on -> settings.greetCaller = on }
-        }
-        findViewById<EditText>(R.id.greeting).apply {
-            setText(settings.greeting)
-            doAfterTextChanged { settings.greeting = it.toString() }
         }
         findViewById<MaterialSwitch>(R.id.transcribe).apply {
             isChecked = settings.transcribeCalls

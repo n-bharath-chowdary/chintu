@@ -99,7 +99,8 @@ object CallRecorder {
         val result = if (complete && heard) {
             context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
             CallTranscriber.start(context, uri, title)
-            "Recording saved in $FOLDER."
+            if (Settings(context).transcribeCalls) "Recording saved in $FOLDER."
+            else "Recording saved in $FOLDER. To get it in words, turn on Write the call down on the Calls screen."
         } else {
             context.contentResolver.delete(uri, null, null)
             "Nothing was recorded: this phone gave Chintu silence during the call."

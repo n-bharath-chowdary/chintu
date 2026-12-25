@@ -5,8 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.CallAudioState
@@ -20,7 +18,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import com.chintu.assistant.R
-import com.chintu.assistant.assist.Speaker
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.ui.padForSystemBars
 import com.google.android.material.button.MaterialButton
@@ -28,6 +25,7 @@ import com.google.android.material.button.MaterialButton
 /** Chintu's own call screen, shown when Chintu is the phone app. */
 class CallActivity : AppCompatActivity() {
     private var keypadOpen = false
+    private var moreOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +46,11 @@ class CallActivity : AppCompatActivity() {
         click(R.id.hold) {
             val call = Calls.current() ?: return@click
             if (call.state == Call.STATE_HOLDING) call.unhold() else call.hold()
+        }
+        click(R.id.more) {
+            moreOpen = !moreOpen
+            if (!moreOpen) keypadOpen = false
+            show()
         }
         click(R.id.keypad_toggle) {
             keypadOpen = !keypadOpen
@@ -89,15 +92,8 @@ class CallActivity : AppCompatActivity() {
         call.answer(VideoProfile.STATE_AUDIO_ONLY)
         @Suppress("DEPRECATION")
         Calls.service?.setAudioRoute(CallAudioState.ROUTE_SPEAKER)
+        Calls.withChintu = true
         record()
-        val settings = Settings(this)
-        if (settings.greetCaller) {
-            val app = applicationContext
-            // Give the call a moment to connect before speaking.
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (Calls.current()?.state == Call.STATE_ACTIVE) Speaker.speak(app, settings.greeting, loud = true)
-            }, 1500)
-        }
     }
 
     private fun record() {
@@ -131,7 +127,9 @@ class CallActivity : AppCompatActivity() {
         val ringing = state == Call.STATE_RINGING
         val choosing = state == Call.STATE_SELECT_PHONE_ACCOUNT
         val talking = state == Call.STATE_ACTIVE || state == Call.STATE_HOLDING
-        findViewById<TextView>(R.id.who).text = Calls.who(this, call)
+        val who = Calls.who(this, call)
+        findViewById<TextView>(R.id.who).text = who
+        findViewById<TextView>(R.id.initial).text = initial(who)
         findViewById<TextView>(R.id.state).text = when (state) {
             Call.STATE_RINGING -> "Incoming call"
             Call.STATE_DIALING, Call.STATE_CONNECTING -> "Calling"
@@ -150,14 +148,12 @@ class CallActivity : AppCompatActivity() {
                 stop()
             }
         }
-        visible(R.id.ringing, ringing)
-        visible(R.id.during, !ringing && !choosing)
-        visible(R.id.hang_up, !ringing)
-        visible(R.id.keypad, keypadOpen && talking)
+        val screen = findViewById<View>(R.id.root)
+        arrange(screen, ringing, choosing, Calls.withChintu, moreOpen, keypadOpen && talking)
         val audio = Calls.service?.callAudioState
-        label(R.id.mute, if (audio?.isMuted == true) "Unmute" else "Mute")
-        label(R.id.speaker, if (audio?.route == CallAudioState.ROUTE_SPEAKER) "Speaker off" else "Speaker")
-        label(R.id.record, if (CallRecorder.recording) "Stop recording" else "Record")
+        toggle(R.id.mute, audio?.isMuted == true, "Mute", "Muted")
+        toggle(R.id.speaker, audio?.route == CallAudioState.ROUTE_SPEAKER, "Speaker", "Speaker on")
+        label(R.id.record, if (CallRecorder.recording) "Stop rec" else "Record")
         label(R.id.hold, if (state == Call.STATE_HOLDING) "Resume" else "Hold")
         showSims(call, choosing)
     }
@@ -166,7 +162,7 @@ class CallActivity : AppCompatActivity() {
     private fun showSims(call: Call, choosing: Boolean) {
         val list = findViewById<LinearLayout>(R.id.sims)
         list.removeAllViews()
-        visible(R.id.sims, choosing)
+        list.visibility = if (choosing) View.VISIBLE else View.GONE
         if (!choosing) return
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
             findViewById<TextView>(R.id.note).text = "Allow phone calls on the Calls screen to choose a SIM."
@@ -198,8 +194,14 @@ class CallActivity : AppCompatActivity() {
 
     private fun click(id: Int, action: () -> Unit) = findViewById<View>(id).setOnClickListener { action() }
 
-    private fun visible(id: Int, on: Boolean) {
-        findViewById<View>(id).visibility = if (on) View.VISIBLE else View.GONE
+    /** A round button that is filled green while it is on. */
+    private fun toggle(id: Int, on: Boolean, off: String, whenOn: String) {
+        val button = findViewById<MaterialButton>(id)
+        button.backgroundTintList = getColorStateList(if (on) R.color.neon_green else R.color.tint)
+        button.iconTint = getColorStateList(if (on) R.color.on_accent else R.color.text)
+        button.contentDescription = if (on) whenOn else off
+        val caption = if (id == R.id.mute) R.id.mute_label else R.id.speaker_label
+        findViewById<TextView>(caption).text = if (on) whenOn else off
     }
 
     private fun label(id: Int, text: String) {
@@ -209,5 +211,27 @@ class CallActivity : AppCompatActivity() {
     companion object {
         const val ANSWER_CHINTU = "com.chintu.assistant.CALL_ANSWER_CHINTU"
         const val DECLINE = "com.chintu.assistant.CALL_DECLINE"
+
+        /** The first letter of a name; a plain "#" for a bare or hidden number. */
+        fun initial(who: String): String {
+            if (who == "Hidden number") return "#"
+            val at = who.indices.firstOrNull { Character.isLetter(who.codePointAt(it)) } ?: return "#"
+            return String(Character.toChars(who.codePointAt(at))).uppercase()
+        }
+
+        /** Which parts of the screen show. A call answered with Chintu starts with only Hang up. */
+        fun arrange(screen: View, ringing: Boolean, choosing: Boolean, withChintu: Boolean, more: Boolean, keypad: Boolean) {
+            fun visible(id: Int, on: Boolean) {
+                screen.findViewById<View>(id).visibility = if (on) View.VISIBLE else View.GONE
+            }
+            visible(R.id.ringing, ringing)
+            visible(R.id.active, !ringing)
+            visible(R.id.controls, !choosing && (more || !withChintu))
+            visible(R.id.extras, more)
+            visible(R.id.more, !choosing)
+            visible(R.id.keypad, keypad)
+            screen.findViewById<MaterialButton>(R.id.more).text =
+                if (more) "Less" else if (withChintu) "Show controls" else "More"
+        }
     }
 }
