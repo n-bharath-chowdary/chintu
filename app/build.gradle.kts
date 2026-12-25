@@ -16,7 +16,9 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = "1.0.$versionCode"
+        versionName = "1.1.$versionCode"
+        // Phones only: leaving out the emulator libraries halves the download.
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -56,6 +58,9 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     implementation("com.sun.mail:android-mail:1.6.7")
     implementation("com.sun.mail:android-activation:1.6.7")
     testImplementation("junit:junit:4.13.2")

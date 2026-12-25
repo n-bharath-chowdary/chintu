@@ -10,3 +10,8 @@
 -dontwarn java.awt.**
 -dontwarn java.beans.**
 -dontwarn javax.security.**
+
+# The on-phone model's native code calls back into these classes by name.
+-keep class com.google.ai.edge.litertlm.** { *; }
+-keep class com.google.ai.edge.litert.** { *; }
+-dontwarn com.google.ai.edge.**

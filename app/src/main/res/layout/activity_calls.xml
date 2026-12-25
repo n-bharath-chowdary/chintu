@@ -1,19 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_role" android:text="1" />
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_role" android:text="Choose Chintu for call screening"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_permissions" android:text="2" />
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_call_permissions" android:text="Allow"/>
-<Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/announce" android:text="Say who is calling (only when the ringer is on)" android:paddingVertical="8dp"/>
-<Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/silence_unknown" android:text="Silence callers who are not in contacts" android:paddingVertical="8dp"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Text sent when you reject with a text" />
-<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reject_text" android:hint="Message" android:inputType="textMultiLine|textCapSentences" android:importantForAutofill="no" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Blocked numbers are rejected without ringing." android:paddingTop="16dp"/>
-<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/number" android:hint="Number to block" android:inputType="phone" android:importantForAutofill="no" />
-<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_number" android:text="Block"/>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/blocked" android:orientation="vertical" >
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
+<com.chintu.assistant.ui.AuroraView android:layout_width="match_parent" android:layout_height="match_parent" />
+<ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:scrollbars="none">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="24dp">
+<com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/text" android:contentDescription="Back" />
+<TextView style="@style/T.Display" android:text="Calls" android:layout_marginBottom="18dp"/>
+<LinearLayout style="@style/Panel">
+    <TextView style="@style/T.Title" android:id="@+id/step_role" android:text="" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_role" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Set Chintu as call screener" />
+    <TextView style="@style/T.Title" android:id="@+id/step_permissions" android:text="" android:layout_marginTop="20dp"/>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_call_permissions" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Allow" />
 </LinearLayout>
+<LinearLayout style="@style/Panel">
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/announce" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Say who is calling" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/silence_unknown" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Silence numbers not in contacts" />
+    <TextView style="@style/T.Caption" android:text="Chintu cannot answer a call or talk to the caller: Android does not allow it." android:layout_marginTop="8dp"/>
+</LinearLayout>
+<TextView style="@style/T.Section" android:text="Reject with a text" />
+<LinearLayout style="@style/Panel">
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="0dp" android:hint="Text to send" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reject_text" android:inputType="textCapSentences" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="Number to always reject" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/number" android:inputType="phone" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_number" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Block this number" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/blocked" android:orientation="vertical" />
 </LinearLayout>
 </ScrollView>
+</FrameLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:icon="@drawable/ic_home" android:title="Chintu" />
+    <item android:id="@+id/nav_replies" android:icon="@drawable/ic_chat" android:title="Replies" />
+    <item android:id="@+id/nav_setup" android:icon="@drawable/ic_tune" android:title="Setup" />
+</menu>

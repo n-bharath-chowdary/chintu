@@ -15,8 +15,9 @@ Replies are drafted for approval. Automatic sending is opt-in, per contact.
 
 ## Model
 - A small LLM, tuned to our tasks: start with a tight system prompt, a few examples and a hard output token limit; fine-tune later only if that is not enough (no paid training without asking).
-- Each user brings their own free API key. Keep the provider swappable.
-- A hosted model by default: running one on the phone costs RAM and battery.
+- **By default the model runs on the phone** (Gemma 4 E2B, downloaded once, 2.5 GB). Owner's decision, accepting the cost in storage, RAM and battery.
+- Hosted providers (Groq, Gemini) stay as options, each with the user's own free API key. Keep the provider swappable.
+- Never fall back from the phone to a hosted model on its own.
 
 ## Style
 Every reply and explanation is short, crisp and to the point. Fewer tokens.
@@ -25,7 +26,7 @@ Every reply and explanation is short, crisp and to the point. Fewer tokens.
 The phone must not kill the app or drain: event-driven, no polling, no always-on microphone, small APK.
 
 ## Privacy
-Data stays on the phone except the text sent to the chosen LLM provider. The README says exactly what is sent.
+Data stays on the phone. Only if the user chooses a hosted provider is text sent to it. The README says exactly what is sent.
 
 ## Not yet
 The repository stays private until the owner says to make it public.

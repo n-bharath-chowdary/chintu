@@ -1,51 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/talk" android:text="Talk to Chintu"/>
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/mail" android:text="Mail"/>
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/calls" android:text="Calls"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Setup" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_notifications" android:text="1. Show notifications" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_notifications" android:text="Allow notifications"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="2. Allow restricted settings. Android blocks notification access for downloaded apps until you do this: open App info, tap ⋮ (top right), then &quot;Allow restricted settings&quot;. If ⋮ is missing, try step 3 once first, then come back." />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_restricted" android:text="Open App info"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_listener" android:text="3. Notification access" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_listener" android:text="Open notification access"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_mic" android:text="4. Microphone" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_mic" android:text="Allow microphone"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_battery" android:text="5. Battery: unrestricted" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_battery" android:text="Allow unrestricted battery"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="6. Infinix / XOS autostart (I can't check this). Look for Phone Master → Toolbox → Auto-start management, or search Settings for &quot;auto-start&quot;, and switch Chintu on. In App info → Battery choose &quot;Unrestricted&quot; or &quot;No restrictions&quot;. Names differ between XOS versions." android:paddingTop="8dp"/>
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_autostart" android:text="Open App info"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="7. Lock Chintu in recent apps: open Recents, then long-press or pull down the Chintu card and tap the lock icon." android:paddingTop="8dp"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_assistant" android:text="8. Default digital assistant (optional)" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_assistant" android:text="Choose assistant app"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pick Chintu under &quot;Digital assistant app&quot;. This replaces Folax or Google for the assistant gesture." />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_calendar" android:text="9. Calendar (optional)" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_calendar" android:text="Allow calendar"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Language model" />
-    <Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" android:minHeight="48dp"/>
-    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/api_key" android:hint="API key" android:inputType="textPassword" android:importantForAutofill="no"/>
-    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model" android:hint="Model name" android:inputType="textNoSuggestions" android:importantForAutofill="no"/>
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/save_key" android:text="Save"/>
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/test_key" android:text="Test"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/test_result" android:text="" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/privacy" android:text="" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Replies" />
-    <Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:text="Draft replies for me to approve" android:paddingVertical="8dp"/>
-    <Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/auto_switch" android:text="Auto-reply to the contacts ticked below" android:paddingVertical="8dp"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sent to the model: the text of up to the last 6 messages shown in that chat notification, including your own. No names or numbers are added, but whatever is written in the messages goes. Messages that look like codes, passwords or account numbers stay on the phone. Group chats are ignored. With both switches off, nothing from messages is sent." />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Contacts that may be auto-replied" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="People appear here after they message you. You can also add a name exactly as the notification shows it." />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contacts" android:orientation="vertical"/>
-    <Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_channel" android:minHeight="48dp"/>
-    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_name" android:hint="Contact name or number" android:inputType="textPersonName" android:importantForAutofill="no"/>
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_contact" android:text="Add contact"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Running" />
-    <Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/run_switch" android:text="Stay running (permanent notification)" android:paddingVertical="8dp"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Activity" />
-    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/refresh" android:text="Refresh"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/log" android:text="" android:textSize="12sp" android:textIsSelectable="true"/>
-    </LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
+<com.chintu.assistant.ui.AuroraView android:layout_width="match_parent" android:layout_height="match_parent" />
+<FrameLayout android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/page_home" android:clipToPadding="false" android:paddingBottom="104dp" android:scrollbars="none">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="20dp">
+<TextView style="@style/T.Display" android:text="Chintu" />
+<com.chintu.assistant.ui.OrbView android:id="@+id/orb" android:layout_width="match_parent" android:layout_height="264dp" android:layout_marginTop="4dp" android:clickable="true" android:focusable="true" android:contentDescription="Talk to Chintu" />
+<TextView style="@style/T.Title" android:id="@+id/headline" android:text="" android:gravity="center"/>
+<TextView style="@style/T.Caption" android:id="@+id/subline" android:text="" android:gravity="center" android:layout_marginTop="6dp"/>
+<LinearLayout style="@style/Panel" android:id="@+id/model_card" android:layout_marginTop="20dp">
+    <TextView style="@style/T.Title" android:id="@+id/model_title" android:text="" />
+    <TextView style="@style/T.Caption" android:id="@+id/model_detail" android:text="" android:layout_marginTop="6dp"/>
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model_progress" android:layout_marginTop="14dp" android:max="1000" app:trackCornerRadius="4dp" app:trackThickness="8dp" app:trackColor="#33A594FF" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model_action" style="@style/B.Primary" android:layout_marginTop="14dp" android:text="Download" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp" android:baselineAligned="false">
+<LinearLayout android:id="@+id/mail" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
+    <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_mail" app:tint="@color/violet" android:importantForAccessibility="no" />
+    <TextView style="@style/T.Title" android:text="Mail" android:layout_marginTop="22dp"/>
+    <TextView style="@style/T.Caption" android:id="@+id/mail_sub" android:text="Read and reply" android:layout_marginTop="4dp"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/calls" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
+    <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_phone" app:tint="@color/violet" android:importantForAccessibility="no" />
+    <TextView style="@style/T.Title" android:text="Calls" android:layout_marginTop="22dp"/>
+    <TextView style="@style/T.Caption" android:id="@+id/calls_sub" android:text="Screen and announce" android:layout_marginTop="4dp"/>
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
 </ScrollView>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/page_replies" android:clipToPadding="false" android:paddingBottom="104dp" android:scrollbars="none" android:visibility="gone">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="20dp">
+<TextView style="@style/T.Display" android:text="Replies" />
+<LinearLayout style="@style/Panel" android:layout_marginTop="20dp">
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Draft replies for me to approve" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/auto_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to ticked contacts" />
+    <TextView style="@style/T.Caption" android:id="@+id/sent_note" android:text="" android:layout_marginTop="12dp"/>
+</LinearLayout>
+<TextView style="@style/T.Section" android:text="Who may get an auto-reply" />
+<LinearLayout style="@style/Panel">
+    <TextView style="@style/T.Caption" android:id="@+id/contacts_empty" android:text="People appear here after they message you." />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contacts" android:orientation="vertical" />
+</LinearLayout>
+<LinearLayout style="@style/Panel">
+    <TextView style="@style/T.Body" android:text="Add a name exactly as the notification shows it" />
+    <com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_channel" android:layout_marginTop="12dp" app:singleSelection="true" app:selectionRequired="true">
+        <com.google.android.material.button.MaterialButton android:id="@+id/channel_whatsapp" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="WhatsApp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/channel_sms" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="SMS" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="Name or number" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/contact_name" android:inputType="textPersonName" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_contact" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Add contact" />
+</LinearLayout>
+</LinearLayout>
+</ScrollView>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/page_setup" android:clipToPadding="false" android:paddingBottom="104dp" android:scrollbars="none" android:visibility="gone">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="20dp">
+<TextView style="@style/T.Display" android:text="Setup" />
+<TextView style="@style/T.Caption" android:id="@+id/setup_progress" android:text="" android:layout_marginTop="8dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/steps" android:orientation="vertical" android:layout_marginTop="18dp" />
+<TextView style="@style/T.Section" android:text="Where the thinking happens" />
+<LinearLayout style="@style/Panel">
+    <com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" app:singleSelection="true" app:selectionRequired="true">
+        <com.google.android.material.button.MaterialButton android:id="@+id/provider_local" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="This phone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/provider_groq" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Groq" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/provider_gemini" style="@style/B.Choice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Gemini" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+    <TextView style="@style/T.Caption" android:id="@+id/privacy" android:text="" android:layout_marginTop="12dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/cloud_fields" android:orientation="vertical">
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="API key" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/api_key" android:inputType="textPassword" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="10dp" android:hint="Model name" >
+    <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model" android:inputType="textNoSuggestions" android:importantForAutofill="no" />
+</com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/save_key" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Save" />
+    </LinearLayout>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/test_key" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Test it" />
+    <TextView style="@style/T.Body" android:id="@+id/test_result" android:text="" android:layout_marginTop="10dp"/>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/delete_model" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Delete downloaded model" />
+</LinearLayout>
+<LinearLayout style="@style/Panel">
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/run_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Stay running" />
+    <TextView style="@style/T.Caption" android:text="Keeps a permanent notification so the phone does not stop Chintu." />
+</LinearLayout>
+<TextView style="@style/T.Section" android:text="Activity" />
+<LinearLayout style="@style/Panel">
+    <TextView style="@style/T.Caption" android:id="@+id/log" android:text="" android:textIsSelectable="true"/>
+</LinearLayout>
+</LinearLayout>
+</ScrollView>
+<com.google.android.material.bottomnavigation.BottomNavigationView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/nav" style="@style/Nav" android:layout_gravity="bottom" android:layout_margin="12dp" app:menu="@menu/nav" />
+</FrameLayout>
+</FrameLayout>

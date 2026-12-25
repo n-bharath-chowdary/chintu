@@ -1,3 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A night room, lit by Chintu. Violet: ready. Marigold: needs you. Mint: listening or done. Coral: a problem. -->
 <resources>
-    <color name="icon_background">#3949AB</color>
+    <color name="night">#0E0B1E</color>
+    <color name="dock">#F2171232</color>
+    <color name="violet">#A594FF</color>
+    <color name="marigold">#FFB950</color>
+    <color name="mint">#62E8B5</color>
+    <color name="coral">#FF7187</color>
+    <color name="text">#F5F2FF</color>
+    <color name="muted">#ABA4C8</color>
+    <color name="line">#24FFFFFF</color>
+    <color name="tint">#2EA594FF</color>
+    <color name="on_accent">#140F2E</color>
+    <color name="icon_background">#1B1440</color>
 </resources>

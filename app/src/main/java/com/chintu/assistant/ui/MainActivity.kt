@@ -2,7 +2,6 @@ package com.chintu.assistant.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
@@ -12,61 +11,71 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings as SystemSettings
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.CheckBox
+import android.view.animation.AnimationUtils
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
+import com.chintu.assistant.calls.CallsActivity
 import com.chintu.assistant.core.Channel
 import com.chintu.assistant.core.Contact
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
-import com.chintu.assistant.calls.CallsActivity
-import com.chintu.assistant.mail.MailActivity
+import com.chintu.assistant.core.LocalModelSpec
 import com.chintu.assistant.core.Provider
 import com.chintu.assistant.data.SecretStore
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
+import com.chintu.assistant.llm.ModelState
+import com.chintu.assistant.llm.ModelStore
+import com.chintu.assistant.mail.MailActivity
 import com.chintu.assistant.reply.ReplyListenerService
 import com.chintu.assistant.service.KeepAliveService
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.util.concurrent.Executors
 
-@SuppressLint("UseSwitchCompatOrMaterialCode")
-class MainActivity : Activity() {
+/** Home (Chintu and its model), Replies and Setup, behind the bottom bar. */
+class MainActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val settings by lazy { Settings(this) }
     private val secrets by lazy { SecretStore(this) }
+    private val model by lazy { ModelStore(this) }
+    private val ticker = Handler(Looper.getMainLooper())
+    private val tick = Runnable { showModel() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
         padForSystemBars(R.id.root)
 
-        bind(R.id.talk) { startActivity(Intent(this, AssistActivity::class.java)) }
-        bind(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
-        bind(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
-        bind(R.id.allow_calendar) { askPermission(Manifest.permission.READ_CALENDAR) }
-        bind(R.id.allow_notifications) { askPermission(Manifest.permission.POST_NOTIFICATIONS) }
-        bind(R.id.allow_restricted) { openAppInfo() }
-        bind(R.id.allow_listener) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        bind(R.id.allow_mic) { askPermission(Manifest.permission.RECORD_AUDIO) }
-        bind(R.id.allow_battery) { requestBattery() }
-        bind(R.id.allow_autostart) { openAppInfo() }
-        bind(R.id.allow_assistant) {
-            openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-        }
+        click(R.id.orb) { startActivity(Intent(this, AssistActivity::class.java)) }
+        click(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
+        click(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
+        setUpNavigation(savedInstanceState?.getInt(TAB) ?: R.id.nav_home)
         setUpModel()
         setUpReplies()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(TAB, find<BottomNavigationView>(R.id.nav).selectedItemId)
     }
 
     override fun onResume() {
@@ -75,135 +84,324 @@ class MainActivity : Activity() {
         refresh()
     }
 
+    override fun onPause() {
+        ticker.removeCallbacks(tick)
+        super.onPause()
+    }
+
     override fun onDestroy() {
         worker.shutdown()
         super.onDestroy()
     }
 
-    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // An empty or refused result: Android no longer shows the dialog, so open App info instead.
-        if (results.firstOrNull() != PackageManager.PERMISSION_GRANTED) openAppInfo()
+        if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) openAppInfo()
         else {
             KeepAliveService.sync(this)
             refresh()
         }
     }
 
-    private fun bind(id: Int, action: () -> Unit) = findViewById<Button>(id).setOnClickListener { action() }
+    private fun <T : View> find(id: Int): T = findViewById(id)
+
+    private fun text(id: Int, value: String) {
+        find<TextView>(id).text = value
+    }
+
+    private fun click(id: Int, action: () -> Unit) = find<View>(id).setOnClickListener { action() }
+
+    private fun setUpNavigation(selected: Int) {
+        val pages = mapOf(R.id.nav_home to R.id.page_home, R.id.nav_replies to R.id.page_replies, R.id.nav_setup to R.id.page_setup)
+        fun show(tab: Int, animate: Boolean) {
+            for ((item, page) in pages) find<View>(page).visibility = if (item == tab) View.VISIBLE else View.GONE
+            if (animate) find<View>(pages.getValue(tab)).startAnimation(AnimationUtils.loadAnimation(this, R.anim.rise_in))
+        }
+        val nav = find<BottomNavigationView>(R.id.nav)
+        nav.selectedItemId = selected
+        show(selected, false)
+        nav.setOnItemSelectedListener {
+            show(it.itemId, true)
+            true
+        }
+    }
 
     private fun setUpModel() {
-        val spinner = findViewById<Spinner>(R.id.provider)
-        val model = findViewById<EditText>(R.id.model)
-        val key = findViewById<EditText>(R.id.api_key)
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Provider.entries.map { it.label })
-        spinner.setSelection(settings.provider.ordinal)
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val provider = Provider.entries[position]
-                settings.provider = provider
-                model.setText(settings.model(provider))
-                showKeyState()
-            }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        val group = find<MaterialButtonToggleGroup>(R.id.provider)
+        val buttons = mapOf(
+            Provider.LOCAL to R.id.provider_local, Provider.GROQ to R.id.provider_groq, Provider.GEMINI to R.id.provider_gemini,
+        )
+        group.check(buttons.getValue(settings.provider))
+        group.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            settings.provider = buttons.entries.first { it.value == id }.key
+            text(R.id.test_result, "")
+            showProvider()
+            showModel()
         }
-        bind(R.id.save_key) {
+        click(R.id.save_key) {
             val provider = settings.provider
-            settings.setModel(provider, model.text.toString())
+            settings.setModel(provider, find<EditText>(R.id.model).text.toString())
+            val key = find<EditText>(R.id.api_key)
             val typed = key.text.toString().trim()
             if (typed.isNotEmpty()) secrets.put(provider.name, typed)
             key.setText("")
-            showKeyState()
+            showProvider()
+            showModel()
             toast("Saved")
         }
-        bind(R.id.test_key) {
-            val result = findViewById<TextView>(R.id.test_result)
-            result.text = "Testing…"
+        click(R.id.test_key) {
+            text(R.id.test_result, "Testing…")
             worker.execute {
                 val message = try {
                     "Works. The model said: " + LlmClient(this).complete("Reply with one short greeting.", "Hello", LlmProtocol.REPLY_TOKENS).take(100)
                 } catch (e: LlmException) {
                     e.message!!
                 }
-                runOnUiThread { result.text = message }
+                runOnUiThread { text(R.id.test_result, message) }
+            }
+        }
+        click(R.id.delete_model) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Delete the model?")
+                .setMessage("This frees 2.5 GB. Chintu can't write replies on the phone until you download it again.")
+                .setPositiveButton("Delete") { _, _ ->
+                    model.delete()
+                    refresh()
+                }
+                .setNegativeButton("Keep", null)
+                .show()
+        }
+    }
+
+    private fun showProvider() {
+        val provider = settings.provider
+        val cloud = provider != Provider.LOCAL
+        find<View>(R.id.cloud_fields).visibility = if (cloud) View.VISIBLE else View.GONE
+        find<View>(R.id.delete_model).visibility = if (!cloud && model.isReady) View.VISIBLE else View.GONE
+        if (cloud) {
+            find<EditText>(R.id.model).setText(settings.model(provider))
+            find<EditText>(R.id.api_key).hint = if (secrets.has(provider.name)) "Saved. Type to replace" else ""
+        }
+        text(
+            R.id.privacy,
+            when (provider) {
+                Provider.LOCAL -> "${LocalModelSpec.NAME} runs on this phone. Your messages and mail text are not sent anywhere to be answered."
+                Provider.GROQ -> "Text is sent to Groq, which says it does not keep it by default (up to 30 days for abuse or fault checks)."
+                Provider.GEMINI -> "Text is sent to Google. On Gemini's free tier Google may use it, and people may review it."
+            },
+        )
+    }
+
+    /** The home screen's card, orb and headline all follow the same state. */
+    private fun showModel() {
+        ticker.removeCallbacks(tick)
+        val card = find<View>(R.id.model_card)
+        val bar = find<LinearProgressIndicator>(R.id.model_progress)
+        val action = find<MaterialButton>(R.id.model_action)
+        val orb = find<OrbView>(R.id.orb)
+        val provider = settings.provider
+
+        fun headline(mood: OrbView.Mood, title: String, sub: String) {
+            orb.mood = mood
+            text(R.id.headline, title)
+            text(R.id.subline, sub)
+        }
+
+        fun card(title: String, detail: String, button: String?, onClick: () -> Unit = {}) {
+            card.visibility = View.VISIBLE
+            bar.visibility = View.GONE
+            text(R.id.model_title, title)
+            text(R.id.model_detail, detail)
+            action.visibility = if (button == null) View.GONE else View.VISIBLE
+            action.text = button
+            action.setOnClickListener { onClick() }
+        }
+
+        if (provider != Provider.LOCAL) {
+            card.visibility = View.GONE
+            if (secrets.has(provider.name)) headline(OrbView.Mood.READY, "Tap me and speak", "Answers come from ${provider.label}.")
+            else headline(OrbView.Mood.NEEDS_YOU, "I need an API key", "Add your ${provider.label} key in Setup.")
+            return
+        }
+
+        val lowMemory = if (model.lowMemoryPhone) " This phone has little memory, so it may not run well." else ""
+        when (val state = model.state()) {
+            ModelState.Ready -> {
+                card.visibility = View.GONE
+                headline(OrbView.Mood.READY, "Tap me and speak", "I think on this phone. Nothing is sent to a model online.")
+                if (find<View>(R.id.delete_model).visibility != View.VISIBLE) showProvider()
+            }
+            ModelState.Missing -> {
+                headline(OrbView.Mood.NEEDS_YOU, "I need my brain first", "Simple commands already work.")
+                card("Download the model", "${LocalModelSpec.NAME}, 2.5 GB, once. After that your text stays on the phone.$lowMemory", "Download") {
+                    askNetwork()
+                }
+            }
+            is ModelState.Downloading -> {
+                headline(OrbView.Mood.THINKING, "Downloading", "You can close the app. It carries on.")
+                val done = state.done / 1_000_000
+                card(state.waiting ?: "Downloading the model", "$done of ${LocalModelSpec.BYTES / 1_000_000} MB", "Cancel") {
+                    model.cancel()
+                    showModel()
+                }
+                bar.visibility = View.VISIBLE
+                bar.setProgressCompat((state.done * 1000 / LocalModelSpec.BYTES).toInt(), true)
+                ticker.postDelayed(tick, 1000)
+            }
+            ModelState.Checking -> {
+                headline(OrbView.Mood.THINKING, "Almost there", "Checking the download is complete.")
+                card("Checking the file", "This takes under a minute.", null)
+                ticker.postDelayed(tick, 1000)
+            }
+            is ModelState.Failed -> {
+                headline(OrbView.Mood.TROUBLE, "The model didn't arrive", state.reason)
+                card("Try the download again", state.reason, "Download") { askNetwork() }
             }
         }
     }
 
-    private fun showKeyState() {
-        findViewById<EditText>(R.id.api_key).hint =
-            if (secrets.has(settings.provider.name)) "Key saved (type to replace)" else "Paste ${settings.provider.label} API key"
-        findViewById<TextView>(R.id.privacy).text = when (settings.provider) {
-            Provider.GROQ -> "Groq says it does not keep request data by default (up to 30 days for abuse or fault checks)."
-            Provider.GEMINI -> "Warning: on Gemini's free tier Google may use what is sent, and people may review it."
-        }
+    private fun askNetwork() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Download 2.5 GB")
+            .setMessage("Wi-Fi is the safe choice. Mobile data may use up your daily plan.")
+            .setPositiveButton("Wi-Fi only") { _, _ -> startDownload(false) }
+            .setNeutralButton("Use mobile data too") { _, _ -> startDownload(true) }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
+    private fun startDownload(mobileData: Boolean) {
+        model.download(mobileData)
+        showModel()
     }
 
     private fun setUpReplies() {
-        findViewById<Switch>(R.id.draft_switch).apply {
-            isChecked = settings.draftEnabled
-            setOnCheckedChangeListener { _, on -> settings.draftEnabled = on }
+        fun switch(id: Int, on: Boolean, changed: (Boolean) -> Unit) = find<MaterialSwitch>(id).apply {
+            isChecked = on
+            setOnCheckedChangeListener { _, value -> changed(value) }
         }
-        findViewById<Switch>(R.id.auto_switch).apply {
-            isChecked = settings.autoEnabled
-            setOnCheckedChangeListener { _, on -> settings.autoEnabled = on }
+        switch(R.id.draft_switch, settings.draftEnabled) { settings.draftEnabled = it }
+        switch(R.id.auto_switch, settings.autoEnabled) { settings.autoEnabled = it }
+        switch(R.id.run_switch, settings.keepRunning) {
+            settings.keepRunning = it
+            KeepAliveService.sync(this)
         }
-        findViewById<Switch>(R.id.run_switch).apply {
-            isChecked = settings.keepRunning
-            setOnCheckedChangeListener { _, on ->
-                settings.keepRunning = on
-                KeepAliveService.sync(this@MainActivity)
-            }
-        }
-        val channel = findViewById<Spinner>(R.id.contact_channel)
-        channel.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Channel.entries.map { it.label })
-        bind(R.id.add_contact) {
-            val name = findViewById<EditText>(R.id.contact_name)
+        val channel = find<MaterialButtonToggleGroup>(R.id.contact_channel)
+        channel.check(R.id.channel_whatsapp)
+        click(R.id.add_contact) {
+            val name = find<EditText>(R.id.contact_name)
             val typed = name.text.toString().trim()
             if (typed.isNotEmpty()) {
-                settings.allowed = settings.allowed + Contact(Channel.entries[channel.selectedItemPosition], typed)
+                val chosen = if (channel.checkedButtonId == R.id.channel_sms) Channel.SMS else Channel.WHATSAPP
+                settings.allowed = settings.allowed + Contact(chosen, typed)
                 name.setText("")
                 showContacts()
             }
         }
-        bind(R.id.refresh) { refresh() }
     }
 
     private fun showContacts() {
-        val list = findViewById<LinearLayout>(R.id.contacts)
+        val list = find<LinearLayout>(R.id.contacts)
         list.removeAllViews()
         val allowed = settings.allowed
         for (contact in (allowed.sortedBy { it.name.lowercase() } + settings.recentSenders).distinct()) {
             list.addView(
-                CheckBox(this).apply {
-                    text = "${contact.name}  ·  ${contact.channel.label}"
+                MaterialSwitch(this).apply {
+                    text = "${contact.name}\n${contact.channel.label}"
+                    minHeight = (56 * resources.displayMetrics.density).toInt()
+                    textSize = 15f
                     isChecked = contact in allowed
                     setOnCheckedChangeListener { _, on ->
                         settings.allowed = if (on) settings.allowed + contact else settings.allowed - contact
                     }
                 },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT),
             )
         }
+        find<View>(R.id.contacts_empty).visibility = if (list.childCount == 0) View.VISIBLE else View.GONE
     }
 
     private fun refresh() {
-        val notifications = getSystemService(NotificationManager::class.java)
-        step(R.id.step_notifications, "1. Show notifications", notifications.areNotificationsEnabled())
-        step(
-            R.id.step_listener, "3. Notification access (to read and reply)",
-            notifications.isNotificationListenerAccessGranted(ComponentName(this, ReplyListenerService::class.java)),
-        )
-        step(R.id.step_mic, "4. Microphone", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-        step(R.id.step_battery, "5. Battery: unrestricted", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
-        step(R.id.step_assistant, "8. Default digital assistant (optional)", getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT))
-        step(R.id.step_calendar, "9. Calendar (optional)", checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED)
-        showKeyState()
+        showProvider()
+        showModel()
+        showSteps()
         showContacts()
-        findViewById<TextView>(R.id.log).text = settings.logText.ifEmpty { "Nothing yet." }
+        text(
+            R.id.sent_note,
+            (if (settings.provider == Provider.LOCAL) "The model reads" else "Sent to ${settings.provider.label}:") +
+                " the text of up to the last 6 messages in that chat notification, including your own. Messages that " +
+                "look like codes, passwords or account numbers are skipped, and group chats are ignored.",
+        )
+        text(R.id.log, settings.logText.ifEmpty { "Nothing yet." })
     }
 
-    private fun step(id: Int, title: String, done: Boolean) {
-        findViewById<TextView>(id).text = (if (done) "✓ " else "✗ ") + title
+    /** [done] is null for a step Android gives no way to check. */
+    private class Step(val title: String, val hint: String, val done: Boolean?, val button: String, val action: () -> Unit)
+
+    private fun steps(): List<Step> {
+        val notifications = getSystemService(NotificationManager::class.java)
+        fun has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        return listOf(
+            Step("Show notifications", "So drafts can reach you.", notifications.areNotificationsEnabled(), "Allow notifications") {
+                askPermission(Manifest.permission.POST_NOTIFICATIONS)
+            },
+            Step(
+                "Read and reply to messages",
+                "Android blocks this for downloaded apps at first. If it is greyed out: open App info, tap ⋮, then " +
+                    "\"Allow restricted settings\", and come back.",
+                notifications.isNotificationListenerAccessGranted(ComponentName(this, ReplyListenerService::class.java)),
+                "Open notification access",
+            ) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            Step("Microphone", "Listens only after you tap.", has(Manifest.permission.RECORD_AUDIO), "Allow microphone") {
+                askPermission(Manifest.permission.RECORD_AUDIO)
+            },
+            Step(
+                "Unrestricted battery", "So the phone does not stop Chintu.",
+                getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName), "Allow",
+            ) { requestBattery() },
+            Step(
+                "Autostart on Infinix",
+                "Android can't check this. In Phone Master → Toolbox → Auto-start management switch Chintu on, and " +
+                    "lock Chintu's card in Recents. Names differ between XOS versions.",
+                null, "Open App info",
+            ) { openAppInfo() },
+            Step(
+                "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.",
+                getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT), "Choose assistant app",
+            ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
+            Step("Calendar (optional)", "To read your day aloud.", has(Manifest.permission.READ_CALENDAR), "Allow calendar") {
+                askPermission(Manifest.permission.READ_CALENDAR)
+            },
+        )
+    }
+
+    private fun showSteps() {
+        val list = find<LinearLayout>(R.id.steps)
+        list.removeAllViews()
+        val steps = steps()
+        val left = steps.count { it.done == false }
+        text(R.id.setup_progress, if (left == 0) "Everything Android can check is on." else "$left still off.")
+        // What still needs doing comes first.
+        for (step in steps.sortedBy { if (it.done == false) 0 else if (it.done == null) 1 else 2 }) {
+            val card = LayoutInflater.from(this).inflate(R.layout.item_step, list, false)
+            card.findViewById<TextView>(R.id.step_title).text = step.title
+            card.findViewById<TextView>(R.id.step_hint).text = step.hint
+            card.findViewById<ImageView>(R.id.step_dot).setImageResource(
+                when (step.done) {
+                    true -> R.drawable.dot_done
+                    false -> R.drawable.dot_todo
+                    null -> R.drawable.dot_manual
+                },
+            )
+            card.findViewById<MaterialButton>(R.id.step_action).apply {
+                text = step.button
+                visibility = if (step.done == true) View.GONE else View.VISIBLE
+                setOnClickListener { step.action() }
+            }
+            list.addView(card)
+        }
     }
 
     private fun askPermission(permission: String) {
@@ -235,4 +433,8 @@ class MainActivity : Activity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        const val TAB = "tab"
+    }
 }

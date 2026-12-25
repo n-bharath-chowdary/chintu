@@ -1,10 +1,7 @@
 package com.chintu.assistant.mail
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -17,12 +14,16 @@ import com.chintu.assistant.data.SecretStore
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.ui.padForSystemBars
+import android.view.LayoutInflater
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.concurrent.Executors
 import javax.mail.AuthenticationFailedException
 import javax.mail.MessagingException
 
 /** Unread mail, a drafted reply to edit, and a confirmation before anything is sent. */
-class MailActivity : Activity() {
+class MailActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val settings by lazy { Settings(this) }
     private val secrets by lazy { SecretStore(this) }
@@ -31,21 +32,36 @@ class MailActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_mail)
+        view<View>(R.id.back).setOnClickListener { finish() }
+        view<View>(R.id.change_account).setOnClickListener {
+            view<View>(R.id.account).visibility = View.VISIBLE
+            view<View>(R.id.account).requestFocus()
+        }
         padForSystemBars(R.id.root)
         val address = view<EditText>(R.id.address)
         address.setText(settings.gmailAddress)
-        view<Button>(R.id.save_account).setOnClickListener {
+        view<View>(R.id.save_account).setOnClickListener {
             settings.gmailAddress = address.text.toString()
             val password = view<EditText>(R.id.password).text.toString().filterNot(Char::isWhitespace)
             if (password.isNotEmpty()) secrets.put(PASSWORD, password)
             view<EditText>(R.id.password).setText("")
+            showAccount(false)
             load()
         }
-        view<Button>(R.id.refresh).setOnClickListener { load() }
-        view<Button>(R.id.draft).setOnClickListener { draft() }
-        view<Button>(R.id.send).setOnClickListener { confirmSend() }
-        if (secrets.has(PASSWORD)) load() else status("Add your Gmail address and app password.")
+        view<View>(R.id.refresh).setOnClickListener { load() }
+        view<View>(R.id.draft).setOnClickListener { draft() }
+        view<View>(R.id.send).setOnClickListener { confirmSend() }
+        val connected = secrets.has(PASSWORD)
+        showAccount(!connected)
+        if (connected) load() else status("")
+    }
+
+    private fun showAccount(show: Boolean) {
+        view<View>(R.id.account).visibility = if (show) View.VISIBLE else View.GONE
+        view<View>(R.id.change_account).visibility = if (show) View.GONE else View.VISIBLE
+        view<View>(R.id.refresh).visibility = if (show) View.GONE else View.VISIBLE
     }
 
     override fun onDestroy() {
@@ -92,13 +108,11 @@ class MailActivity : Activity() {
             list.removeAllViews()
             if (mails.isEmpty()) status("No unread mail.")
             for (mail in mails) {
-                list.addView(
-                    Button(this).apply {
-                        text = "${mail.from}\n${mail.subject}"
-                        isAllCaps = false
-                        setOnClickListener { open(mail.uid) }
-                    },
-                )
+                val card = LayoutInflater.from(this).inflate(R.layout.item_mail, list, false)
+                card.findViewById<TextView>(R.id.from).text = mail.from
+                card.findViewById<TextView>(R.id.subject).text = mail.subject
+                card.setOnClickListener { open(mail.uid) }
+                list.addView(card)
             }
         }
     }
@@ -142,11 +156,11 @@ class MailActivity : Activity() {
             status("Write or draft a reply first.")
             return
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Send this reply?")
             .setMessage("To: ${mail.replyTo}\n\n$body")
             .setPositiveButton("Send") { _, _ ->
-                val send = view<Button>(R.id.send)
+                val send = view<View>(R.id.send)
                 send.isEnabled = false
                 background("Sending…", { client -> runCatching { client.reply(uid, body) } }) { result ->
                     send.isEnabled = true
