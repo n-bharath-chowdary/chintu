@@ -3,18 +3,19 @@
 A small personal assistant for Android (built with an Infinix on XOS in mind; no root). It thinks on
 the phone: your messages and mail are not sent to any online model unless you choose one.
 
-- WhatsApp and SMS: drafts replies for you to approve; auto-replies only to contacts you pick.
+- WhatsApp and SMS: drafts replies for you to approve; auto-replies to contacts you pick, or to everyone if you choose.
 - Gmail: reads unread mail, drafts a reply, sends it after you confirm.
 - Calendar: says what is on today or tomorrow, and your next meeting; opens a new meeting filled in.
 - Calls: says who is calling, blocks numbers, silences unknown callers, rejects with a text.
-- Opens apps and plays music by typing or push-to-talk. Can be your default digital assistant.
+- Opens apps and chats, plays music in the app you choose, takes notes, answers a ringing call, and
+  remembers what you tell it to. By typing, push-to-talk or "Hey Chintu". Can be your default assistant.
 
 ## What the phone needs
 
 - Android 10 or newer on an arm64 processor.
 - **About 6 GB of RAM or more.** The model used about 1.5 GB of memory in testing on a PC. On less, the
   app warns you; a hosted model (below) is the alternative.
-- 3 GB of free storage, and one 2.5 GB download (Wi-Fi recommended). The APK itself is about 28 MB.
+- 3 GB of free storage, and one 2.5 GB download (Wi-Fi recommended). The APK itself is about 54 MB.
 
 ## Install
 
@@ -76,10 +77,28 @@ encrypted with the Android Keystore and stays on the phone. If a model is retire
 - **Gmail:** open **Mail**, enter your address and an **app password** (turn on 2-Step Verification,
   then create one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)).
   It is encrypted on the phone and never logged. Chintu connects only when you ask; it does not poll.
+- **Why not "Sign in with Google"?** Reading mail that way needs a
+  [restricted permission](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification):
+  your own Google Cloud project, and either Google's review with a security assessment, or test mode,
+  where [sign-ins expire after 7 days](https://support.google.com/cloud/answer/15549945).
+  An app password needs none of that.
 - **Calendar:** tap **Allow calendar**. It reads the calendars already synced to the phone (the app
   password is not used for this).
 - **Calls:** open **Calls**, choose Chintu as the call screening app and allow the permissions. Only one
   app can hold that role, so it replaces the current spam or caller ID screener.
+
+### "Hey Chintu"
+
+Turn on **Setup → Wake on "Hey Chintu"** and allow **display over other apps** so it can open by itself
+(without it you get a notification to tap). The detector
+([sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)) runs on the phone; the sound is never saved or sent.
+
+- On 120 computer-generated voices it heard the phrase 60% of the time and never woke on 300 other
+  phrases. **It has not been tried with a real voice or in a noisy room.** Expect to repeat yourself.
+- The microphone stays open: more battery, and Android shows the mic dot.
+- After a restart, open Chintu once. Android does not let an app start the microphone from the background.
+
+Chintu's voice, speed and pitch, and the language you speak to it, are under **Setup → Voice and microphone**.
 
 ## What is sent, and to whom
 
@@ -90,7 +109,7 @@ download from Hugging Face, Gmail when you open Mail, and whatever your phone's 
 
 | When | What is sent |
 | --- | --- |
-| A WhatsApp or SMS message arrives and drafting (or auto-reply for that contact) is on | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
+| A WhatsApp or SMS message arrives and drafting (or auto-reply for that chat) is on | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
@@ -102,8 +121,8 @@ never sent to it. Your mail goes only between the phone and Gmail, and texts go 
 - The next two rules apply to the on-phone model too: it is never given these.
 - A message or mail that looks like it has a one-time code, PIN, password, card, account or Aadhaar
   number is not sent. This is a pattern match, not a guarantee.
-- Group chats are ignored. "Draft replies" is **on** by default once you grant notification access, so
-  drafts are made for any one-to-one chat. Turn it off and only ticked auto-reply contacts are sent.
+- Group chats are ignored unless you turn on **Include group chats**. "Draft replies" is **on** by default once you grant notification access, so
+  drafts are made for any one-to-one chat. Turn it off and only chats that get an auto-reply are sent.
 - **Groq** says it does not retain request data by default, though it may log it for up to 30 days to fix
   faults or investigate abuse ([policy](https://console.groq.com/docs/your-data)).
 - **Gemini free tier:** Google may use what you send to improve its products, and people may review it
@@ -112,9 +131,11 @@ never sent to it. Your mail goes only between the phone and Gmail, and texts go 
 
 ## Auto-reply rules
 
-- Off by default, and only for contacts you tick.
-- Names must match exactly. Unsaved WhatsApp profile names (`~Name`) never match.
-- At most 5 auto-replies per contact per hour, at least 20 seconds apart; beyond that you get a draft.
+- Off by default. It answers the contacts you tick, or **everyone** if you turn that on, including
+  unsaved numbers, work and strangers. **Include group chats** is a separate switch.
+- Ticked names must match exactly. Unsaved WhatsApp profile names (`~Name`) never match a tick.
+- "Everyone" does not auto-answer bank and company SMS senders.
+- At most 5 auto-replies per chat per hour, at least 20 seconds apart; beyond that you get a draft.
 - You get a notification showing every auto-reply that was sent.
 
 **Before you switch auto-reply on:** the on-phone model is small. In testing it did not confirm money or
@@ -127,18 +148,21 @@ Emoji are removed from text before the on-phone model sees it: its engine crashe
 
 `open <app>` · `play music` · `play <song or artist>` · `play <song> on spotify` / `youtube music` / `youtube` ·
 `pause` · `resume` · `next` · `previous` · `check my mail` · `what's on my calendar` ·
-`meetings tomorrow` · `next meeting`. Anything else goes to the model, including
+`meetings tomorrow` · `next meeting` · `open WhatsApp and Ravi's chat` · `answer` ·
+`take a note <words>` · `remember llama is my music app` · `remember Lakshmi is my mom` ·
+`what do you remember` · `forget <words>` · `forget everything`. Anything else goes to the model, including
 "add lunch with Asha tomorrow at 1".
 
 ## What Android does not allow, and what is not built
 
 - **Chintu cannot talk to a caller.** Without root, an app cannot hear the other side of a phone call or
-  speak into it. It can screen, silence, reject, text and announce. A voice agent that answers would need
-  calls forwarded to a paid cloud telephony number.
-- **Wake word ("Hey Chintu").** Not built: it needs the microphone on all the time, which costs battery.
+  speak into it, or record it: Android reserves
+  [call audio](https://developer.android.com/reference/android/media/MediaRecorder.AudioSource) for
+  system apps. It can answer (on your word), screen, silence, reject, text and announce. A voice agent
+  that talks to callers would need calls forwarded to a paid cloud telephony number.
 - **Tapping inside other apps** with an accessibility service. Not built.
-- Automatic email replies, mail notifications, attachments, "reply all", group chats, images and voice
-  notes, and starting a new message (it only replies).
+- Automatic email replies, mail notifications, attachments, "reply all", images and voice
+  notes, and writing a new message for you (it opens the chat; you type it).
 - Fine-tuning. The model gets a short prompt and a hard output limit.
 
 ## Build
@@ -151,7 +175,8 @@ takes a few minutes of the free allowance. Locally: `./gradlew testDebugUnitTest
 
 Everything that needs a device: how WhatsApp and the SMS app build their notifications on XOS, sending
 through the reply button, the XOS menu names and whether XOS keeps the service alive, speech
-recognition and text-to-speech, launching music apps, the default-assistant picker and gesture, the
+recognition and text-to-speech, "Hey Chintu" and its battery use, answering by voice while the phone rings,
+opening a chat, saving a note to a notes app, launching music apps, the default-assistant picker and gesture, the
 calendar, the real Gmail login, call screening, the announcement while ringing, ending a call and sending
 the SMS, the shrunk release build, encrypted key storage, and installing past Play Protect. The **Activity** list at the bottom of Setup
 records what happened, without message text; send it back if something does not work.
@@ -162,4 +187,5 @@ check that before relying on this in 2027.
 ## Credits
 
 Model: Gemma 4 E2B by Google (Apache 2.0), run with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM)
-(Apache 2.0). Typeface: Outfit (SIL Open Font License, copy in `app/src/main/assets/`).
+(Apache 2.0). Wake word: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and its GigaSpeech
+keyword model (Apache 2.0). Typeface: Outfit (SIL Open Font License, copy in `app/src/main/assets/`).

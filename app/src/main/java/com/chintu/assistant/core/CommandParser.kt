@@ -2,11 +2,36 @@ package com.chintu.assistant.core
 
 /** Deterministic rules for the everyday commands, so they work without the language model. */
 object CommandParser {
-    private val leading = Regex("^(?:(?:hey|ok|okay)\\s+)?(?:chintu\\b[\\s,]*)?(?:(?:can|could|would) you\\s+)?(?:please\\s+)?", RegexOption.IGNORE_CASE)
+    private val leading = Regex("^(?:(?:hey|ok|okay)\\b[\\s,]*)?(?:chintu\\b[\\s,]*)?(?:(?:can|could|would) you\\s+)?(?:please\\s+)?", RegexOption.IGNORE_CASE)
     private val trailing = Regex("(?:\\s+(?:please|for me|now))+$", RegexOption.IGNORE_CASE)
     private val open = Regex("^(?:open|launch|start)\\s+(?:the\\s+)?(.+?)(?:\\s+app)?$", RegexOption.IGNORE_CASE)
-    private val play = Regex("^play(?:\\s+(.+?))?(?:\\s+(?:on|in|using)\\s+(spotify|youtube music|yt music|youtube))?$", RegexOption.IGNORE_CASE)
+    private val play = Regex("^play(?:\\s+(.+?))?(?:\\s+(?:on|in|using)\\s+(spotify|youtube music|yt music|youtube|jiosaavn|gaana|wynk|amazon music|apple music))?$", RegexOption.IGNORE_CASE)
     private val genericMusic = setOf("music", "some music", "a song", "songs", "something", "some songs", "my music")
+
+    private val remember = Regex("^remember\\s+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
+    private val note = Regex("^(?:(?:take|write|make|add)\\s+(?:a\\s+)?notes?|note(?:\\s+down)?)[\\s,:]+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
+    private val answer = Regex("^(?:just\\s+)?(?:answer|pick up|receive)(?: (?:the|my|this))?(?: (?:call|phone))?$")
+    private val forget = Regex("^forget\\s+(?:about\\s+|that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
+    private const val APP = "(whatsapp|messages|sms)"
+    // Speech recognition often hears "chats" as "charts".
+    private const val CHAT = "(?:chat|chats|chart|charts)"
+    private val chatPatterns = listOf(
+        // open WhatsApp and Ravi's chat (in it)
+        Regex("^open $APP and (?:then )?(?:open )?(?:the )?(?<who>.+?)(?:'s)? $CHAT(?: in it)?$", RegexOption.IGNORE_CASE) to (1 to 2),
+        Regex("^open $APP $CHAT (?:with|of) (?<who>.+)$", RegexOption.IGNORE_CASE) to (1 to 2),
+        // open Ravi's chat on WhatsApp
+        Regex("^open (?:the )?(?<who>.+?)(?:'s)? $CHAT (?:in|on) $APP$", RegexOption.IGNORE_CASE) to (2 to 1),
+        Regex("^open (?:the )?$CHAT (?:with|of) (?<who>.+?)(?: (?:in|on) $APP)?$", RegexOption.IGNORE_CASE) to (2 to 1),
+    )
+
+    private fun chat(text: String): Command? {
+        for ((pattern, groups) in chatPatterns) {
+            val found = pattern.matchEntire(text) ?: continue
+            val (app, who) = groups
+            return Command.OpenChat(found.groupValues[who].trim(), found.groupValues[app].lowercase() in setOf("messages", "sms"))
+        }
+        return null
+    }
 
     private val mail = Regex("^(?:(?:check|read|open|show)\\s+)?(?:my\\s+)?(?:new\\s+|unread\\s+)?(?:e-?mails?|mails?|inbox)$")
     private val agendaAsk = Regex("^(?:(?:what's|whats|what is|show|read|check|tell me)\\s+)?(?:(?:on\\s+)?my\\s+)?(?:calendar|schedule|meetings?|agenda|on)(?:\\s+(?:for\\s+)?(today|tomorrow))?$")
@@ -35,11 +60,17 @@ object CommandParser {
                 return Command.Control(MediaControl.PREVIOUS)
         }
 
+        note.matchEntire(text)?.let { return Command.TakeNote(it.groupValues[1]) }
+        if (answer.matches(lower)) return Command.AnswerCall
+        remember.matchEntire(text)?.let { return Command.Remember(it.groupValues[1]) }
+        if (lower == "what do you remember" || lower == "what did i ask you to remember") return Command.Recall
+        forget.matchEntire(text)?.let { return Command.Forget(it.groupValues[1]) }
+        chat(text)?.let { return it }
         if (mail.matches(lower)) return Command.CheckMail
         agenda(lower)?.let { return Command.Agenda(it) }
 
-        if (lower.startsWith("call ") || lower == "answer" || lower.startsWith("answer the call")) {
-            return Command.Unsupported("I can't make or answer calls yet.")
+        if (lower.startsWith("call ")) {
+            return Command.Unsupported("I can't make calls yet.")
         }
 
         open.matchEntire(text)?.let {

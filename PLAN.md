@@ -23,7 +23,7 @@ Replies are drafted for approval. Automatic sending is opt-in, per contact.
 Every reply and explanation is short, crisp and to the point. Fewer tokens.
 
 ## Stay light
-The phone must not kill the app or drain: event-driven, no polling, no always-on microphone, small APK.
+The phone must not kill the app or drain: event-driven, no polling, small APK. The microphone stays off unless the owner turns on "Hey Chintu" (owner asked for it, 2026-12-25).
 
 ## Privacy
 Data stays on the phone. Only if the user chooses a hosted provider is text sent to it. The README says exactly what is sent.

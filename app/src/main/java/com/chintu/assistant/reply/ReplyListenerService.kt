@@ -56,7 +56,9 @@ class ReplyListenerService : NotificationListenerService() {
             settings.log("Skipped a ${channel.label} notification that had no readable chat.")
             return
         }
-        if (style.isGroupConversation) return
+        val group = style.isGroupConversation
+        // Groups are answered only when you asked for everyone, groups included.
+        if (group && !(settings.autoEnabled && settings.autoEveryone && settings.autoGroups)) return
         val last = style.messages.lastOrNull() ?: return
         val conversation = "${sbn.packageName}|${sbn.tag}|${sbn.id}"
         val me = style.user.name?.toString()
@@ -73,7 +75,9 @@ class ReplyListenerService : NotificationListenerService() {
         val now = System.currentTimeMillis()
         if (now - last.timestamp > MAX_AGE_MS) return
 
-        val contact = Contact(channel, name)
+        // A group counts as one contact, so the hourly limit applies to the whole group.
+        val title = style.conversationTitle?.toString()?.trim().orEmpty()
+        val contact = Contact(channel, if (group && title.isNotEmpty()) title else name)
         val signature = "${contact.encode().hashCode()}:${last.timestamp}:${text.hashCode()}"
         if (!settings.markHandled(signature)) return
         settings.rememberSender(contact)
@@ -98,7 +102,7 @@ class ReplyListenerService : NotificationListenerService() {
 
     private fun decide(contact: Contact) = ReplyPolicy.decide(
         contact, settings.allowed, settings.autoEnabled, settings.draftEnabled,
-        settings.autoSends(contact), System.currentTimeMillis(),
+        settings.autoSends(contact), System.currentTimeMillis(), settings.autoEveryone,
     )
 
     private fun answer(conversation: String, signature: String, incoming: String, history: List<ChatLine>) {

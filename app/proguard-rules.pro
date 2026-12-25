@@ -15,3 +15,6 @@
 -keep class com.google.ai.edge.litertlm.** { *; }
 -keep class com.google.ai.edge.litert.** { *; }
 -dontwarn com.google.ai.edge.**
+
+# The wake word library's native code reads these classes' fields by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

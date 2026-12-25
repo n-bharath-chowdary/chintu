@@ -27,6 +27,54 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("auto", false)
         set(value) = prefs.edit().putBoolean("auto", value).apply()
 
+    /** Auto-reply to any one-to-one chat, not only ticked contacts. */
+    var autoEveryone: Boolean
+        get() = prefs.getBoolean("auto_everyone", false)
+        set(value) = prefs.edit().putBoolean("auto_everyone", value).apply()
+
+    /** With [autoEveryone], answer group chats too. */
+    var autoGroups: Boolean
+        get() = prefs.getBoolean("auto_groups", false)
+        set(value) = prefs.edit().putBoolean("auto_groups", value).apply()
+
+    /** Package of the app that "play ..." opens; empty lets Android choose. */
+    var musicApp: String
+        get() = prefs.getString("music_app", "")!!
+        set(value) = prefs.edit().putString("music_app", value).apply()
+
+    /** What you speak to the microphone, as a language tag. */
+    var speechLanguage: String
+        get() = prefs.getString("speech_language", "en-IN")!!
+        set(value) = prefs.edit().putString("speech_language", value).apply()
+
+    /** The text-to-speech voice's name; empty keeps the phone's default. */
+    var voice: String
+        get() = prefs.getString("voice", "")!!
+        set(value) = prefs.edit().putString("voice", value).apply()
+
+    var voiceSpeed: Float
+        get() = prefs.getFloat("voice_speed", 1f)
+        set(value) = prefs.edit().putFloat("voice_speed", value).apply()
+
+    var voicePitch: Float
+        get() = prefs.getFloat("voice_pitch", 1f)
+        set(value) = prefs.edit().putFloat("voice_pitch", value).apply()
+
+    /** Things you asked Chintu to remember, newest last. */
+    var notes: List<String>
+        get() = lines("notes")
+        set(value) = setLines("notes", value.takeLast(50))
+
+    /** "mom" to "Lakshmi". */
+    var aliases: Map<String, String>
+        get() = lines("aliases").mapNotNull { it.split('\t', limit = 2).takeIf { p -> p.size == 2 } }.associate { it[0] to it[1] }
+        set(value) = setLines("aliases", value.map { "${it.key}\t${it.value}" })
+
+    /** Listen for "Hey Chintu". */
+    var wakeWord: Boolean
+        get() = prefs.getBoolean("wake_word", false)
+        set(value) = prefs.edit().putBoolean("wake_word", value).apply()
+
     var keepRunning: Boolean
         get() = prefs.getBoolean("keep_running", true)
         set(value) = prefs.edit().putBoolean("keep_running", value).apply()

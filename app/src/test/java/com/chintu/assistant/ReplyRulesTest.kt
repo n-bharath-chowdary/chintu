@@ -23,6 +23,19 @@ class ReplyRulesTest {
     private fun decide(sender: Contact, auto: Boolean = true, draft: Boolean = true, sends: List<Long> = emptyList()) =
         ReplyPolicy.decide(sender, allowed, auto, draft, sends, now)
 
+    @Test fun everyoneAnswersStrangersButKeepsTheLimit() {
+        val stranger = wa("~Somebody")
+        assertEquals(Decision.AUTO_SEND, ReplyPolicy.decide(stranger, allowed, true, true, emptyList(), now, true))
+        assertEquals(Decision.DRAFT, ReplyPolicy.decide(stranger, allowed, false, true, emptyList(), now, true))
+        val busy = (1..ReplyPolicy.MAX_AUTO_PER_HOUR).map { now - it * 60_000L }
+        assertEquals(Decision.DRAFT, ReplyPolicy.decide(stranger, allowed, true, true, busy, now, true))
+    }
+
+    @Test fun everyoneDoesNotAnswerBanksByText() {
+        val bank = Contact(Channel.SMS, "VM-HDFCBK")
+        assertEquals(Decision.DRAFT, ReplyPolicy.decide(bank, allowed, true, true, emptyList(), now, true))
+    }
+
     @Test fun allowListIsExact() {
         assertTrue(AllowList.isAllowed(wa("ravi  kumar "), allowed))
         assertTrue(AllowList.isAllowed(wa("9876543210"), allowed))

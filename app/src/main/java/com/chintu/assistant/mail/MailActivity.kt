@@ -1,5 +1,8 @@
 package com.chintu.assistant.mail
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -42,8 +45,17 @@ class MailActivity : AppCompatActivity() {
         padForSystemBars(R.id.root)
         val address = view<EditText>(R.id.address)
         address.setText(settings.gmailAddress)
+        view<View>(R.id.get_password).setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://myaccount.google.com/apppasswords")))
+            } catch (e: ActivityNotFoundException) {
+                status("No browser found. Open myaccount.google.com/apppasswords yourself.")
+            }
+        }
         view<View>(R.id.save_account).setOnClickListener {
-            settings.gmailAddress = address.text.toString()
+            val typed = address.text.toString().trim()
+            settings.gmailAddress = if (typed.isEmpty() || '@' in typed) typed else "$typed@gmail.com"
+            address.setText(settings.gmailAddress)
             val password = view<EditText>(R.id.password).text.toString().filterNot(Char::isWhitespace)
             if (password.isNotEmpty()) secrets.put(PASSWORD, password)
             view<EditText>(R.id.password).setText("")
@@ -88,7 +100,7 @@ class MailActivity : AppCompatActivity() {
                     { status(""); done(result) }
                 }
             } catch (e: AuthenticationFailedException) {
-                ({ status("Gmail refused the login. Use an app password, not your normal password.") })
+                ({ status("Gmail refused the login: ${e.message}. It needs the 16-letter app password, not your normal password.") })
             } catch (e: MessagingException) {
                 ({ status("Mail problem: ${e.message}") })
             } catch (e: LlmException) {

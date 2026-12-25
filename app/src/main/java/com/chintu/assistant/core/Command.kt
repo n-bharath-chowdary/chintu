@@ -14,6 +14,14 @@ sealed interface Command {
     /** [start] is local time. The calendar app opens filled in; you save it there. */
     data class AddEvent(val title: String, val start: java.time.LocalDateTime, val minutes: Long) : Command
     data object CheckMail : Command
+    /** Open one person's chat. [sms] picks the messages app over WhatsApp. */
+    data class OpenChat(val name: String, val sms: Boolean = false) : Command
+    data class Remember(val fact: String) : Command
+    data class Forget(val what: String) : Command
+    data object Recall : Command
+    data class TakeNote(val text: String) : Command
+    /** Picks up the ringing call. Android lets no app like this one talk to the caller or record them. */
+    data object AnswerCall : Command
     data class Unsupported(val reason: String) : Command
     /** The local rules did not understand this; it goes to the language model. */
     data class Unknown(val text: String) : Command

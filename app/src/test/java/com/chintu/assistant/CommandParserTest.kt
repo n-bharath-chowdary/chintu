@@ -8,6 +8,7 @@ import com.chintu.assistant.core.InstalledApp
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.MediaControl
+import com.chintu.assistant.core.Fact
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -42,6 +43,9 @@ class CommandParserTest {
 
     @Test fun callsAreRefused() {
         assertTrue(parse("call mom") is Command.Unsupported)
+        assertEquals(Command.AnswerCall, parse("hey Chintu, just answer"))
+        assertEquals(Command.AnswerCall, parse("answer the call"))
+        assertEquals(Command.TakeNote("buy milk"), parse("take a note buy milk"))
     }
 
     @Test fun everythingElseGoesToTheModel() {
@@ -72,5 +76,27 @@ class CommandParserTest {
         assertEquals(AppMatch.Ambiguous(listOf("YouTube", "YouTube Music")), AppMatcher.match("you", apps))
         assertEquals(AppMatch.None, AppMatcher.match("telegram", apps))
         assertEquals(AppMatch.None, AppMatcher.match("!!", apps))
+    }
+
+    @Test fun opensOneChat() {
+        val ravi = Command.OpenChat("Ravi")
+        assertEquals(ravi, CommandParser.parse("open WhatsApp and Ravi charts in it"))
+        assertEquals(ravi, CommandParser.parse("Hey Chintu, open Ravi's chat on WhatsApp"))
+        assertEquals(ravi, CommandParser.parse("open chat with Ravi"))
+        assertEquals(Command.OpenChat("Ravi", sms = true), CommandParser.parse("open messages and Ravi's chat"))
+        assertEquals(Command.OpenApp("WhatsApp"), CommandParser.parse("open WhatsApp"))
+    }
+
+    @Test fun remembersWhatYouSay() {
+        assertEquals(Command.Remember("llama is my music app"), CommandParser.parse("okay, remember that llama is my music app"))
+        assertEquals(Fact.MusicApp("llama"), Fact.read("llama is my music app and you have to use it"))
+        assertEquals(Fact.MusicApp("Spotify"), Fact.read("my music app is Spotify"))
+        assertEquals(Fact.Alias("mom", "Lakshmi"), Fact.read("Lakshmi is my mom"))
+        assertEquals(Fact.Note("the gate code changes monthly"), Fact.read("the gate code changes monthly."))
+    }
+
+    @Test fun forgivesOneWrongLetterInAnAppName() {
+        val apps = listOf(InstalledApp("Llama", "a"), InstalledApp("Maps", "b"))
+        assertEquals(AppMatch.Found(apps[0]), AppMatcher.match("lama", apps))
     }
 }

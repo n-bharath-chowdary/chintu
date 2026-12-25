@@ -15,8 +15,10 @@ import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.ui.ChintuView
+import com.chintu.assistant.wake.WakeService
 import com.chintu.assistant.ui.padForSystemBars
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -62,8 +64,14 @@ class AssistActivity : AppCompatActivity() {
         intent.action == Intent.ACTION_ASSIST || intent.action == Intent.ACTION_VOICE_COMMAND ||
             intent.action == ACTION_LISTEN
 
+    override fun onStart() {
+        super.onStart()
+        WakeService.pause(this)
+    }
+
     override fun onStop() {
         recognizer?.cancel()
+        WakeService.sync(this)
         super.onStop()
     }
 
@@ -95,7 +103,8 @@ class AssistActivity : AppCompatActivity() {
             it.startListening(
                 Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"),
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Settings(this).speechLanguage)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true),
             )
         }
         status.text = "Listening…"
@@ -127,7 +136,11 @@ class AssistActivity : AppCompatActivity() {
         override fun onRmsChanged(rmsdB: Float) = orb.hear(rmsdB)
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() = think()
-        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) {
+            // Show the words as they are heard, so a mishearing is visible at once.
+            val heard = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            if (!heard.isNullOrBlank()) input.setText(heard)
+        }
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
 
@@ -167,7 +180,7 @@ class AssistActivity : AppCompatActivity() {
     private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
         orb.mood = mood
         status.text = text
-        Speaker.speak(this, text)
+        if (text.isNotEmpty()) Speaker.speak(this, text)
     }
 
     companion object {
