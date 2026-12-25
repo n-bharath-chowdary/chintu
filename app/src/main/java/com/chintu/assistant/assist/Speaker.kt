@@ -1,6 +1,7 @@
 package com.chintu.assistant.assist
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
 import com.chintu.assistant.data.Settings
 import java.util.Locale
@@ -10,11 +11,14 @@ object Speaker {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var waiting: String? = null
+    private var usage = AudioAttributes.USAGE_ASSISTANT
 
-    fun speak(context: Context, text: String) {
+    /** [ringing] plays on the ringtone stream, so it can be heard while the phone rings. */
+    fun speak(context: Context, text: String, ringing: Boolean = false) {
+        usage = if (ringing) AudioAttributes.USAGE_NOTIFICATION_RINGTONE else AudioAttributes.USAGE_ASSISTANT
         val engine = tts
         if (engine != null && ready) {
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chintu")
+            say(engine, text)
             return
         }
         waiting = text
@@ -28,9 +32,14 @@ object Speaker {
             }
             tts?.language = Locale("en", "IN")
             ready = true
-            waiting?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "chintu") }
+            waiting?.let { line -> tts?.let { say(it, line) } }
             waiting = null
         }
+    }
+
+    private fun say(engine: TextToSpeech, text: String) {
+        engine.setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chintu")
     }
 
     fun stop() {

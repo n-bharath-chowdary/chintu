@@ -1,10 +1,12 @@
 # Chintu
 
-A personal assistant for one Android phone (built with an Infinix on XOS in mind; no root).
+A small personal assistant for Android (built with an Infinix on XOS in mind; no root).
 
-- Drafts replies to WhatsApp and SMS messages for you to approve; can auto-reply to contacts you pick.
-- Opens apps and plays music from typed or push-to-talk commands, and speaks the answer.
-- Can be chosen as the phone's default digital assistant.
+- WhatsApp and SMS: drafts replies for you to approve; auto-replies only to contacts you pick.
+- Gmail: reads unread mail, drafts a reply, sends it after you confirm.
+- Calendar: says what is on today or tomorrow, and your next meeting; opens a new meeting filled in.
+- Calls: says who is calling, blocks numbers, silences unknown callers, rejects with a text.
+- Opens apps and plays music by typing or push-to-talk. Can be your default digital assistant.
 
 ## Install
 
@@ -57,17 +59,31 @@ Then paste a free API key from [Groq](https://console.groq.com/keys) (recommende
 [Google AI Studio](https://aistudio.google.com/apikey), press **Save** and **Test**. The key is encrypted
 with the Android Keystore and stays on the phone. If a model is retired, type a new model name in the app.
 
+### Gmail, calendar and calls
+
+- **Gmail:** open **Mail**, enter your address and an **app password** (turn on 2-Step Verification,
+  then create one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)).
+  It is encrypted on the phone and never logged. Chintu connects only when you ask; it does not poll.
+- **Calendar:** tap **Allow calendar**. It reads the calendars already synced to the phone (the app
+  password is not used for this).
+- **Calls:** open **Calls**, choose Chintu as the call screening app and allow the permissions. Only one
+  app can hold that role, so it replaces the current spam or caller ID screener.
+
 ## What is sent to the language model provider
 
 | When | What is sent |
 | --- | --- |
 | A WhatsApp or SMS message arrives and drafting (or auto-reply for that contact) is on | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
-| You give a command the built-in rules do not understand | The words of the command |
+| You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
+| You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
 
-- Contact names and numbers are not added, but anything written inside a message is sent.
-- A message that looks like it has a one-time code, PIN, password, card, account or Aadhaar number is not
-  sent. This is a pattern match, not a guarantee.
+Nothing else leaves the phone for the model. Calendar entries, contacts, call numbers and your keys are
+never sent to it. Your mail goes only between the phone and Gmail, and texts go through your SIM.
+
+- Contact names and numbers are not added to chat drafts, but anything written inside a message is sent.
+- A message or mail that looks like it has a one-time code, PIN, password, card, account or Aadhaar
+  number is not sent. This is a pattern match, not a guarantee.
 - Group chats are ignored. "Draft replies" is **on** by default once you grant notification access, so
   drafts are made for any one-to-one chat. Turn it off and only ticked auto-reply contacts are sent.
 - **Groq** says it does not retain request data by default, though it may log it for up to 30 days to fix
@@ -86,19 +102,21 @@ with the Android Keystore and stays on the phone. If a model is retired, type a 
 ## Commands
 
 `open <app>` · `play music` · `play <song or artist>` · `play <song> on spotify` / `youtube music` / `youtube` ·
-`pause` · `resume` · `next` · `previous`. Anything else goes to the model.
+`pause` · `resume` · `next` · `previous` · `check my mail` · `what's on my calendar` ·
+`meetings tomorrow` · `next meeting`. Anything else goes to the model, including
+"add lunch with Asha tomorrow at 1".
 
-## Not in this version
+## What Android does not allow, and what is not built
 
-- **Wake word ("Hey Chintu").** Possible with an on-device detector in a microphone foreground service.
-  Android shows the mic indicator the whole time, it costs battery, and XOS may stop it.
-- **Call screening and answering.** Android lets an app chosen as the call-screening app see the number and
-  silence or reject a call, and an app with permission can pick up a ringing call. A normal app **cannot
-  hear the other person or speak into the call**, so Chintu cannot hold a phone conversation on this phone
-  without root. The realistic route is forwarding calls to a paid cloud telephony number that runs the voice agent.
-- **Tapping inside other apps** with an accessibility service (for example pressing play or send).
-  Possible, but it is a very powerful permission with the same install blocks as above.
-- Group chat replies, images and voice notes, and sending a new message (it only replies).
+- **Chintu cannot talk to a caller.** Without root, an app cannot hear the other side of a phone call or
+  speak into it. It can screen, silence, reject, text and announce. A voice agent that answers would need
+  calls forwarded to a paid cloud telephony number.
+- **Wake word ("Hey Chintu").** Not built: it needs the microphone on all the time, which costs battery.
+- **Tapping inside other apps** with an accessibility service. Not built.
+- Automatic email replies, mail notifications, attachments, "reply all", group chats, images and voice
+  notes, and starting a new message (it only replies).
+- A model running on the phone, or fine-tuning. The hosted model gets a short prompt, a few examples and
+  a hard output limit.
 
 ## Build
 
@@ -111,7 +129,8 @@ takes a few minutes of the free allowance. Locally: `./gradlew testDebugUnitTest
 Everything that needs a device: how WhatsApp and the SMS app build their notifications on XOS, sending
 through the reply button, the XOS menu names and whether XOS keeps the service alive, speech
 recognition and text-to-speech, launching music apps, the default-assistant picker and gesture, the
-encrypted key storage, and installing past Play Protect. The **Activity** list at the bottom of the app
+calendar, the real Gmail login, call screening, the announcement while ringing, ending a call and sending
+the SMS, the shrunk release build, encrypted key storage, and installing past Play Protect. The **Activity** list at the bottom of the app
 records what happened, without message text; send it back if something does not work.
 
 Google has announced that from 2027 sideloaded apps in more countries will need a registered developer;

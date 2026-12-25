@@ -25,13 +25,14 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
 import com.chintu.assistant.core.Channel
 import com.chintu.assistant.core.Contact
 import com.chintu.assistant.core.LlmException
+import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.calls.CallsActivity
+import com.chintu.assistant.mail.MailActivity
 import com.chintu.assistant.core.Provider
 import com.chintu.assistant.data.SecretStore
 import com.chintu.assistant.data.Settings
@@ -49,13 +50,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
+        padForSystemBars(R.id.root)
 
         bind(R.id.talk) { startActivity(Intent(this, AssistActivity::class.java)) }
+        bind(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
+        bind(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
+        bind(R.id.allow_calendar) { askPermission(Manifest.permission.READ_CALENDAR) }
         bind(R.id.allow_notifications) { askPermission(Manifest.permission.POST_NOTIFICATIONS) }
         bind(R.id.allow_restricted) { openAppInfo() }
         bind(R.id.allow_listener) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             result.text = "Testing…"
             worker.execute {
                 val message = try {
-                    "Works. The model said: " + LlmClient(this).complete("Reply with one short greeting.", "Hello").take(100)
+                    "Works. The model said: " + LlmClient(this).complete("Reply with one short greeting.", "Hello", LlmProtocol.REPLY_TOKENS).take(100)
                 } catch (e: LlmException) {
                     e.message!!
                 }
@@ -196,6 +196,7 @@ class MainActivity : Activity() {
         step(R.id.step_mic, "4. Microphone", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
         step(R.id.step_battery, "5. Battery: unrestricted", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
         step(R.id.step_assistant, "8. Default digital assistant (optional)", getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT))
+        step(R.id.step_calendar, "9. Calendar (optional)", checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED)
         showKeyState()
         showContacts()
         findViewById<TextView>(R.id.log).text = settings.logText.ifEmpty { "Nothing yet." }

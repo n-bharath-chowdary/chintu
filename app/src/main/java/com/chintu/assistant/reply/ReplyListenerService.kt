@@ -105,7 +105,8 @@ class ReplyListenerService : NotificationListenerService() {
         // A newer message has replaced this one; answer only the latest.
         if (PendingReplies.get(conversation)?.signature != signature) return
         val reply = try {
-            LlmProtocol.cleanReply(LlmClient(this).complete(LlmProtocol.REPLY_PROMPT, LlmProtocol.transcript(history)))
+            LlmProtocol.cleanReply(LlmClient(this)
+                .complete(LlmProtocol.REPLY_PROMPT, LlmProtocol.transcript(history), LlmProtocol.REPLY_TOKENS))
         } catch (e: LlmException) {
             val name = PendingReplies.remove(conversation)?.contact?.name ?: return
             settings.log("No reply drafted for $name: ${e.message}")

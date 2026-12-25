@@ -18,6 +18,7 @@ import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.llm.LlmClient
+import java.time.LocalDateTime
 import java.util.concurrent.Executors
 
 /** The panel shown by the assistant gesture, the notification's Talk button and the app. */
@@ -127,7 +128,10 @@ class AssistActivity : Activity() {
         status.text = "Thinking…"
         worker.execute {
             try {
-                val command = LlmProtocol.parseCommand(LlmClient(this).complete(LlmProtocol.COMMAND_PROMPT, parsed.text))
+                val command = LlmProtocol.parseCommand(
+                    LlmClient(this)
+                    .complete(LlmProtocol.commandPrompt(LocalDateTime.now()), parsed.text, LlmProtocol.COMMAND_TOKENS),
+                )
                 runOnUiThread { if (!isFinishing && !isDestroyed) finishCommand(command) }
             } catch (e: LlmException) {
                 runOnUiThread { say(e.message!!) }

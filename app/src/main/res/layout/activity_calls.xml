@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_role" android:text="1" />
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_role" android:text="Choose Chintu for call screening"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_permissions" android:text="2" />
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_call_permissions" android:text="Allow"/>
+<Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/announce" android:text="Say who is calling (only when the ringer is on)" android:paddingVertical="8dp"/>
+<Switch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/silence_unknown" android:text="Silence callers who are not in contacts" android:paddingVertical="8dp"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Text sent when you reject with a text" />
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reject_text" android:hint="Message" android:inputType="textMultiLine|textCapSentences" android:importantForAutofill="no" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Blocked numbers are rejected without ringing." android:paddingTop="16dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/number" android:hint="Number to block" android:inputType="phone" android:importantForAutofill="no" />
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/add_number" android:text="Block"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/blocked" android:orientation="vertical" >
+</LinearLayout>
+</LinearLayout>
+</ScrollView>

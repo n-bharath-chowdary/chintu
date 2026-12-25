@@ -12,7 +12,7 @@ import java.net.URL
 
 /** Blocking call: never use it on the main thread. */
 class LlmClient(private val context: Context) {
-    fun complete(system: String, user: String): String {
+    fun complete(system: String, user: String, maxTokens: Int): String {
         val settings = Settings(context)
         val provider = settings.provider
         val key = try {
@@ -30,7 +30,7 @@ class LlmClient(private val context: Context) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("Authorization", "Bearer $key")
-                val body = LlmProtocol.requestBody(settings.model(provider), system, user)
+                val body = LlmProtocol.requestBody(settings.model(provider), system, user, maxTokens)
                 connection.outputStream.use { it.write(body.toByteArray()) }
 
                 val status = connection.responseCode

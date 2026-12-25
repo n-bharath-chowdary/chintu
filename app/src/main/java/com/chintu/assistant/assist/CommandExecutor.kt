@@ -5,13 +5,17 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.provider.CalendarContract
 import android.provider.MediaStore
 import android.view.KeyEvent
+import com.chintu.assistant.calendar.CalendarReader
 import com.chintu.assistant.core.AppMatch
 import com.chintu.assistant.core.AppMatcher
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.InstalledApp
 import com.chintu.assistant.core.MediaControl
+import com.chintu.assistant.mail.MailActivity
+import java.time.ZoneId
 
 /** Carries out a command from the foreground and returns what to say. */
 class CommandExecutor(private val context: Context) {
@@ -20,8 +24,20 @@ class CommandExecutor(private val context: Context) {
         is Command.PlayMusic -> play(command.query, command.app)
         is Command.Control -> control(command.control)
         is Command.Say -> command.text
+        is Command.Agenda -> CalendarReader(context).describe(command.day)
+        is Command.AddEvent -> addEvent(command)
+        Command.CheckMail -> start(Intent(context, MailActivity::class.java), "Opening your mail", "Couldn't open mail.")
         is Command.Unsupported -> command.reason
         is Command.Unknown -> error("Unknown commands are resolved before execution")
+    }
+
+    private fun addEvent(event: Command.AddEvent): String {
+        val begin = event.start.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.Events.TITLE, event.title)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin + event.minutes * 60_000)
+        return start(intent, "Check it and tap save.", "No calendar app can add events.")
     }
 
     private fun open(name: String): String {

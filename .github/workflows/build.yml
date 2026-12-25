@@ -36,14 +36,14 @@ jobs:
           echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/chintu.p12" >> "$GITHUB_ENV"
 
       - name: Test and build
-        run: ./gradlew testDebugUnitTest assembleDebug
+        run: ./gradlew testDebugUnitTest assembleRelease
 
       - name: Publish release
         if: env.SIGNING_KEYSTORE_BASE64 != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk chintu.apk
+          cp app/build/outputs/apk/release/app-release.apk chintu.apk
           tag="build-$BUILD_NUMBER"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" chintu.apk --clobber
@@ -62,5 +62,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: chintu-temporary-signature
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
           retention-days: 7

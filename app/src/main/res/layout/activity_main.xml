@@ -3,6 +3,8 @@
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/talk" android:text="Talk to Chintu"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/mail" android:text="Mail"/>
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/calls" android:text="Calls"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Setup" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_notifications" android:text="1. Show notifications" />
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_notifications" android:text="Allow notifications"/>
@@ -20,6 +22,8 @@
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_assistant" android:text="8. Default digital assistant (optional)" />
     <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_assistant" android:text="Choose assistant app"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pick Chintu under &quot;Digital assistant app&quot;. This replaces Folax or Google for the assistant gesture." />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/step_calendar" android:text="9. Calendar (optional)" />
+    <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_calendar" android:text="Allow calendar"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Heading" android:text="Language model" />
     <Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/provider" android:minHeight="48dp"/>
     <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/api_key" android:hint="API key" android:inputType="textPassword" android:importantForAutofill="no"/>

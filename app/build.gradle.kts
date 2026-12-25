@@ -34,9 +34,16 @@ android {
     }
 
     buildTypes {
-        debug {
-            if (keystorePath != null) signingConfig = signingConfigs.getByName("stable")
+        // The published APK: not debuggable (so a computer can't read the app's data) and shrunk.
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName(if (keystorePath != null) "stable" else "debug")
         }
+    }
+
+    packaging {
+        resources.excludes += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md")
     }
 
     compileOptions {
@@ -49,6 +56,12 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("com.sun.mail:android-mail:1.6.7")
+    implementation("com.sun.mail:android-activation:1.6.7")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.icegreen:greenmail:1.6.15") {
+        exclude(group = "com.sun.mail")
+        exclude(group = "jakarta.mail")
+    }
     testImplementation("org.json:json:20240303")
 }
