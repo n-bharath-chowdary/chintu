@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<font-family xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
-    <font app:font="@font/baloo_600" app:fontWeight="600" app:fontStyle="normal" />
-    <font app:font="@font/baloo_800" app:fontWeight="800" app:fontStyle="normal" />
-</font-family>

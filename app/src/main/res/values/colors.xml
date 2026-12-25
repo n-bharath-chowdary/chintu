@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The website's palette: leaf, mango and coral on warm cream. -->
+<!-- Black, lit in two neons. Green: ready, listening, done, every action. Orange: needs you, and the contrast. Coral: a problem. -->
 <resources>
-    <color name="cream">#FFF8E8</color>
-    <color name="sun">#FFF3CF</color>
-    <color name="mint">#E6F8D8</color>
-    <color name="peach">#FFE3D3</color>
-    <color name="ink">#17301F</color>
-    <color name="soft">#47604F</color>
-    <color name="leaf">#1F8A4C</color>
-    <color name="leaf_dark">#146536</color>
-    <color name="mango">#FFB62E</color>
-    <color name="coral">#FF7A59</color>
-    <color name="glass">#A6FFFFFF</color>
-    <color name="glass_edge">#E6FFFFFF</color>
-    <color name="tint">#291F8A4C</color>
+    <color name="night">#070807</color>
+    <color name="dock">#F2101311</color>
+    <color name="neon_green">#39FF6A</color>
+    <color name="neon_orange">#FF7A00</color>
+    <color name="coral">#FF4D5E</color>
+    <color name="text">#F5FFF7</color>
+    <color name="muted">#A7B4AA</color>
+    <color name="line">#24FFFFFF</color>
+    <color name="tint">#2639FF6A</color>
+    <color name="on_accent">#03140A</color>
 </resources>

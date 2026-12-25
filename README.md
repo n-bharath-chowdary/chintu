@@ -162,4 +162,4 @@ check that before relying on this in 2027.
 ## Credits
 
 Model: Gemma 4 E2B by Google (Apache 2.0), run with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM)
-(Apache 2.0). Typefaces: Baloo 2 and Nunito (SIL Open Font License, copies in `app/src/main/assets/`).
+(Apache 2.0). Typeface: Outfit (SIL Open Font License, copy in `app/src/main/assets/`).

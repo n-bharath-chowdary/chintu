@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.RectF
 import androidx.core.graphics.PathParser
@@ -22,13 +21,23 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /*
- * The two drawn things, both taken from the website: Chintu and the sunny backdrop. Both stop when they are off screen and hold still when the phone is set to remove
+ * The two drawn things: the neon night behind, and Chintu. Both stop when they are off screen and hold still when the phone is set to remove
  * animations, so they cost nothing in the background.
  */
 
 private const val TURN = (2 * PI).toFloat()
 
 private fun svg(data: String): Path = PathParser.createPathFromPathData(data)
+
+private fun stroke(color: Int, width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    style = Paint.Style.STROKE
+    strokeWidth = width
+    strokeCap = Paint.Cap.ROUND
+    strokeJoin = Paint.Join.ROUND
+    this.color = color
+}
+
+private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
 /** A view that redraws on a repeating clock (0..1) only while it can be seen. */
 abstract class LivingView(context: Context, attrs: AttributeSet?, private val periodMs: Long) : View(context, attrs) {
@@ -58,82 +67,39 @@ abstract class LivingView(context: Context, attrs: AttributeSet?, private val pe
     }
 }
 
-private fun stroke(color: Int, width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    style = Paint.Style.STROKE
-    strokeWidth = width
-    strokeCap = Paint.Cap.ROUND
-    strokeJoin = Paint.Join.ROUND
-    this.color = color
+private fun glow(paint: Paint, canvas: Canvas, x: Float, y: Float, r: Float, color: Int, alpha: Int) {
+    paint.shader = RadialGradient(
+        x, y, r, color and 0x00FFFFFF or (alpha shl 24), color and 0x00FFFFFF, Shader.TileMode.CLAMP,
+    )
+    canvas.drawCircle(x, y, r, paint)
+    paint.shader = null
 }
 
-private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-
-/** A warm sky: soft drifting blobs and little pictures of what Chintu does. */
-class BackdropView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LivingView(context, attrs, 16_000) {
+/** The room behind the glass: three neon lights that drift very slowly. */
+class AuroraView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LivingView(context, attrs, 30_000) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    private class Doodle(val path: Path, val color: Int, val x: Float, val y: Float, val size: Float, val delay: Float)
-
-    private val doodles = listOf(
-        // mail, chat, calendar, music: the website's own four
-        Doodle(svg("M6 20a6 6 0 0 1 6-6h40a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6h-40a6 6 0 0 1-6-6zM8 18l24 18 24-18"), LEAF_DARK, 0.74f, 0.035f, 40f, 0f),
-        Doodle(svg("M8 12h48v32H28L14 56V44H8zM20 28h2M31 28h2M42 28h2"), EMBER, 0.55f, 0.075f, 30f, 0.3f),
-        Doodle(svg("M8 20a8 8 0 0 1 8-8h32a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8h-32a8 8 0 0 1-8-8zM8 26h48M20 6v12M44 6v12"), OCHRE, 0.04f, 0.19f, 36f, 0.55f),
-        Doodle(svg("M24 48V14l28-6v34M8 48a8 8 0 1 0 16 0a8 8 0 1 0-16 0M36 42a8 8 0 1 0 16 0a8 8 0 1 0-16 0"), EMBER, 0.84f, 0.27f, 34f, 0.8f),
-    )
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        val d = resources.displayMetrics.density
-        paint.shader = LinearGradient(
-            0f, 0f, w * 0.6f, h,
-            intArrayOf(context.getColor(R.color.sun), context.getColor(R.color.mint), context.getColor(R.color.peach)),
-            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
-        )
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
-
-        val sway = sin(phase * TURN)
-        blob(canvas, w * 0.02f + sway * 30 * d, h * 0.10f - sway * 24 * d, w * 0.55f, Color.rgb(255, 211, 92))
-        blob(canvas, w * 0.98f - sway * 26 * d, h * 0.45f + sway * 20 * d, w * 0.60f, Color.rgb(143, 220, 138))
-        blob(canvas, w * 0.30f + sway * 22 * d, h * 0.99f - sway * 18 * d, w * 0.50f, Color.rgb(255, 157, 126))
-
-        for (doodle in doodles) {
-            val bob = sin((phase * 2 + doodle.delay) * TURN)
-            val scale = doodle.size * d / 64f
-            canvas.save()
-            canvas.translate(w * doodle.x, h * doodle.y + bob * 8 * d)
-            canvas.rotate(bob * 7, 32 * scale, 32 * scale)
-            canvas.scale(scale, scale)
-            canvas.drawPath(doodle.path, stroke(doodle.color and 0x00FFFFFF or (0x80 shl 24), 4f))
-            canvas.restore()
-        }
-    }
-
-    private fun blob(canvas: Canvas, x: Float, y: Float, r: Float, color: Int) {
-        paint.shader = RadialGradient(x, y, r, color and 0x00FFFFFF or (0x99 shl 24), color and 0x00FFFFFF, Shader.TileMode.CLAMP)
-        canvas.drawCircle(x, y, r, paint)
-        paint.shader = null
-    }
-
-    private companion object {
-        val LEAF_DARK = Color.rgb(20, 101, 54)
-        val EMBER = Color.rgb(224, 96, 47)
-        val OCHRE = Color.rgb(185, 119, 0)
+        val a = phase * TURN
+        val r = w * 0.9f
+        glow(paint, canvas, w * (0.15f + 0.10f * cos(a)), h * (0.10f + 0.05f * sin(a)), r, context.getColor(R.color.neon_green), 40)
+        glow(paint, canvas, w * (0.95f + 0.08f * sin(a)), h * (0.48f + 0.07f * cos(a)), r * 0.8f, context.getColor(R.color.neon_orange), 34)
+        glow(paint, canvas, w * (0.20f + 0.15f * sin(a + 2f)), h * (0.95f + 0.04f * cos(a + 2f)), r * 0.85f, context.getColor(R.color.neon_green), 20)
     }
 }
 
 /**
- * Chintu, the kid from the website. He floats, waves and blinks while waiting; his mouth moves with your voice
+ * Chintu, the kid from the website, dressed for the night. He floats, waves and blinks while waiting; his mouth moves with your voice
  * while he listens; he looks up while thinking. The ring behind him says how he is doing.
  */
 class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LivingView(context, attrs, 5_400) {
     enum class Mood(val ring: Int) {
-        READY(R.color.leaf),
-        NEEDS_YOU(R.color.mango),
-        LISTENING(R.color.leaf),
-        THINKING(R.color.mango),
+        READY(R.color.neon_green),
+        NEEDS_YOU(R.color.neon_orange),
+        LISTENING(R.color.neon_green),
+        THINKING(R.color.neon_green),
         TROUBLE(R.color.coral),
     }
 
@@ -153,10 +119,12 @@ class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         invalidate()
     }
 
-    private val line = stroke(HAIR, 5f)
+    private val line = stroke(INK, 5f)
+    private val rim = stroke(RIM, 11f)
+    private val halo = Paint(Paint.ANTI_ALIAS_FLAG)
     private val legs = stroke(SKIN, 28f)
     private val arm = stroke(SKIN, 24f)
-    private val sleeve = stroke(LEAF, 34f)
+    private val sleeve = stroke(SHIRT, 34f)
     private val feet = svg("M128 402h42q8 18-12 18h-36q-8-12 6-18zM230 402h42q14 6 6 18h-36q-20 0-12-18z")
     private val shorts = svg("M146 306h108l6 52h-48l-12-24-12 24h-48z")
     private val shirt = svg("M150 244q50-22 100 0l14 70q-64 18-128 0z")
@@ -191,14 +159,21 @@ class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         val t = phase * TURN
         val ring = context.getColor(mood.ring)
         val pulse = if (mood == Mood.LISTENING) 1f + voice * 0.18f else 1f + 0.03f * sin(t)
-        canvas.drawCircle(200f, 205f, 182f * pulse, fill(ring and 0x00FFFFFF or (0x26 shl 24)))
-        canvas.drawCircle(200f, 205f, 146f * pulse, fill(Color.argb(150, 255, 255, 255)))
-        canvas.drawOval(RectF(90f, 407f, 310f, 433f), fill(Color.argb(40, 20, 101, 54)))
+        glow(halo, canvas, 200f, 205f, 208f * pulse, ring, 130)
+        canvas.drawCircle(200f, 205f, 160f * pulse, stroke(ring and 0x00FFFFFF or (0x55 shl 24), 2f))
+        canvas.save()
+        canvas.scale(1f, 0.22f, 200f, 420f)
+        glow(halo, canvas, 200f, 420f, 150f, ring, 110)
+        canvas.restore()
 
         canvas.translate(0f, -7f + 7f * cos(t))
+        // Light catching the outline: drawn first, so only its outer edge shows.
+        for (part in listOf(feet, shorts, shirt, hair)) canvas.drawPath(part, rim)
+        for (x in floatArrayOf(103f, 297f)) canvas.drawCircle(x, 170f, 20f, rim)
+        canvas.drawCircle(200f, 158f, 100f, rim)
         canvas.drawPath(leftLeg, legs)
-        canvas.outlined(feet, CORAL)
-        canvas.outlined(shorts, MANGO)
+        canvas.outlined(feet, SHOE)
+        canvas.outlined(shorts, Color.rgb(34, 46, 40))
 
         canvas.save()
         val swing = if (mood == Mood.THINKING) 0f else 8f - 8f * cos(t * 3)
@@ -208,11 +183,11 @@ class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         canvas.drawPath(wavingSleeve, sleeve)
         canvas.restore()
 
-        canvas.outlined(shirt, LEAF)
+        canvas.outlined(shirt, SHIRT)
         canvas.drawPath(restingArm, arm)
         canvas.save()
         canvas.rotate(-14f, 122f, 332f)
-        canvas.drawRoundRect(RectF(100f, 296f, 144f, 368f), 10f, 10f, fill(HAIR))
+        canvas.drawRoundRect(RectF(100f, 296f, 144f, 368f), 10f, 10f, fill(INK))
         canvas.drawRoundRect(RectF(107f, 305f, 137f, 357f), 4f, 4f, fill(SCREEN))
         canvas.restore()
         canvas.disc(122f, 326f, 14f, SKIN)
@@ -230,7 +205,7 @@ class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         if (mood == Mood.THINKING) {
             for (i in 0..2) {
                 val up = sin(t * 4 - i * 0.9f).coerceAtLeast(0f)
-                canvas.disc(318f + i * 26f, 82f - i * 16f - up * 10f, 8f + i * 2f, MANGO)
+                canvas.disc(318f + i * 26f, 82f - i * 16f - up * 10f, 8f + i * 2f, ORANGE)
             }
         }
     }
@@ -241,7 +216,7 @@ class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         canvas.save()
         canvas.scale(1f, blink, 200f, 170f)
         for (x in floatArrayOf(164f, 236f)) {
-            canvas.drawOval(RectF(x - 17f, 148f, x + 17f, 192f), fill(HAIR))
+            canvas.drawOval(RectF(x - 17f, 148f, x + 17f, 192f), fill(INK))
             canvas.drawCircle(x + 6f, 161f + up, 6f, fill(Color.WHITE))
         }
         canvas.restore()
@@ -265,12 +240,14 @@ class ChintuView @JvmOverloads constructor(context: Context, attrs: AttributeSet
     private companion object {
         val SKIN = Color.rgb(242, 185, 138)
         val FACE = Color.rgb(247, 199, 154)
-        val HAIR = Color.rgb(43, 29, 23)
-        val LEAF = Color.rgb(31, 138, 76)
-        val MANGO = Color.rgb(255, 182, 46)
-        val CORAL = Color.rgb(255, 122, 89)
+        val HAIR = Color.rgb(34, 40, 36)
+        val INK = Color.rgb(12, 16, 13)
+        val RIM = Color.rgb(57, 255, 106)
+        val SHIRT = Color.rgb(255, 122, 0)
+        val ORANGE = Color.rgb(255, 122, 0)
+        val SHOE = Color.rgb(57, 255, 106)
         val CREAM = Color.rgb(255, 248, 232)
-        val SCREEN = Color.rgb(217, 247, 200)
+        val SCREEN = Color.rgb(57, 255, 106)
         val CHEEK = Color.argb(115, 255, 122, 89)
         val MOUTH = Color.rgb(140, 47, 36)
         val TONGUE = Color.rgb(255, 143, 134)
