@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/address" android:hint="Gmail address" android:inputType="textEmailAddress" android:importantForAutofill="no" />
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/password" android:hint="App password (leave empty to keep)" android:inputType="textPassword" android:importantForAutofill="no" />
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/save_account" android:text="Save and check mail"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="App password: turn on 2-Step Verification, then create one at myaccount.google.com/apppasswords." />
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/refresh" android:text="Check unread mail"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/status" android:text="" android:paddingVertical="8dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reader" android:orientation="vertical" android:visibility="gone" android:focusableInTouchMode="true">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/message" android:text="" android:textIsSelectable="true" android:paddingVertical="12dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reply" android:hint="Your reply" android:inputType="textMultiLine|textCapSentences" android:importantForAutofill="no" />
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft" android:text="Draft a reply"/>
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/send" android:text="Send…"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Drafting sends this mail's sender name, subject and text (quoted history removed, 2000 characters at most) to the language model." />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/mails" android:orientation="vertical" >
+</LinearLayout>
+</LinearLayout>
+</ScrollView>

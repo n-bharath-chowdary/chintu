@@ -1,0 +1,12 @@
+# Keep class names so a crash report stays readable.
+-dontobfuscate
+# The mail library loads its protocols and content handlers by name.
+-keep class com.sun.mail.** { *; }
+-keep class javax.mail.** { *; }
+-keep class javax.activation.** { *; }
+-keep class com.sun.activation.** { *; }
+-keep class myjava.awt.datatransfer.** { *; }
+-keep class org.apache.harmony.** { *; }
+-dontwarn java.awt.**
+-dontwarn java.beans.**
+-dontwarn javax.security.**

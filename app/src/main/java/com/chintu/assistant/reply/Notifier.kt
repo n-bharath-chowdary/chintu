@@ -1,0 +1,97 @@
+package com.chintu.assistant.reply
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
+import com.chintu.assistant.R
+import com.chintu.assistant.core.Contact
+import com.chintu.assistant.ui.MainActivity
+
+object Notifier {
+    const val CHANNEL_RUNNING = "running"
+    private const val CHANNEL_DRAFTS = "drafts"
+    private const val CHANNEL_SENT = "sent"
+    const val EDIT_KEY = "edited_reply"
+
+    fun createChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_RUNNING, "Chintu is running", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_DRAFTS, "Reply drafts", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_SENT, "Calls and auto-replies", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+
+    private fun id(conversation: String) = conversation.hashCode()
+
+    private fun action(context: Context, conversation: String, verb: String, mutable: Boolean): PendingIntent {
+        val intent = Intent(context, ReplyActionReceiver::class.java)
+            .setAction(verb)
+            // A distinct data URI keeps each conversation's PendingIntent separate.
+            .setData(Uri.fromParts("chintu", conversation, null))
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getBroadcast(context, id(conversation), intent, flags)
+    }
+
+    fun draft(context: Context, conversation: String, contact: Contact, incoming: String, draft: String) {
+        val edit = NotificationCompat.Action.Builder(0, "Write my own", action(context, conversation, ReplyActionReceiver.EDIT, true))
+            .addRemoteInput(RemoteInput.Builder(EDIT_KEY).setLabel("Your reply").setChoices(arrayOf(draft)).build())
+            .setAllowGeneratedReplies(false)
+            .build()
+        val notification = NotificationCompat.Builder(context, CHANNEL_DRAFTS)
+            .setSmallIcon(R.drawable.ic_chintu)
+            .setContentTitle("Draft for ${contact.name} (${contact.channel.label})")
+            .setContentText(draft)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("They: $incoming\n\nDraft: $draft"))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .addAction(0, "Send", action(context, conversation, ReplyActionReceiver.SEND, false))
+            .addAction(edit)
+            .addAction(0, "Dismiss", action(context, conversation, ReplyActionReceiver.DISMISS, false))
+            .setOnlyAlertOnce(false)
+            .build()
+        post(context, id(conversation), notification)
+    }
+
+    fun info(context: Context, conversation: String, title: String, text: String) {
+        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SENT)
+            .setSmallIcon(R.drawable.ic_chintu)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        post(context, id(conversation), notification)
+    }
+
+    /** An incoming call. [reject] adds the "Reject + text" button. */
+    fun call(context: Context, conversation: String, title: String, reject: PendingIntent?) {
+        val builder = NotificationCompat.Builder(context, CHANNEL_SENT)
+            .setSmallIcon(R.drawable.ic_chintu)
+            .setContentTitle(title)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setTimeoutAfter(60_000)
+            .setSilent(true)
+        if (reject != null) builder.addAction(0, "Reject + text", reject)
+        post(context, id(conversation), builder.build())
+    }
+
+    fun cancel(context: Context, conversation: String) =
+        context.getSystemService(NotificationManager::class.java).cancel(id(conversation))
+
+    private fun post(context: Context, id: Int, notification: android.app.Notification) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        // Without the permission Android drops the post silently, so record why nothing appeared.
+        if (!manager.areNotificationsEnabled()) {
+            com.chintu.assistant.data.Settings(context).log("Allow Chintu notifications: a draft or notice could not be shown.")
+            return
+        }
+        manager.notify(id, notification)
+    }
+}
