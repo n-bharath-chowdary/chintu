@@ -13,10 +13,33 @@ import java.net.URL
 
 /** Blocking call: never use it on the main thread. */
 class LlmClient(private val context: Context) {
+    /** Asks the chosen model and, if a hosted one fails, the next in [LlmProtocol.fallbackOrder]. */
     fun complete(system: String, user: String, maxTokens: Int): String {
         val settings = Settings(context)
-        val provider = settings.provider
-        // Never falls back to a hosted model: that would send text off the phone without being asked.
+        val secrets = SecretStore(context)
+        val order = LlmProtocol.fallbackOrder(settings.provider, { secrets.has(it.name) }, ModelStore(context).isReady)
+        // The first failure is the one to report: it is about the model you chose.
+        var failure: LlmException? = null
+        for ((index, provider) in order.withIndex()) {
+            // With no key at all for the chosen one, say so instead of quietly using another.
+            if (index > 0 && !secrets.has(order[0].name)) break
+            try {
+                val answer = ask(provider, system, user, maxTokens, hasBackup = index < order.lastIndex)
+                failure?.let {
+                    val used = if (provider == Provider.LOCAL) "the model on this phone" else provider.label
+                    settings.log("${it.message} Used $used instead.")
+                }
+                return answer
+            } catch (e: LlmException) {
+                failure = failure ?: e
+            }
+        }
+        throw failure!!
+    }
+
+    /** One model, with no fallback. */
+    fun ask(provider: Provider, system: String, user: String, maxTokens: Int, hasBackup: Boolean = false): String {
+        val settings = Settings(context)
         if (provider == Provider.LOCAL) return LocalModel.complete(context, system, user, maxTokens)
         val key = try {
             SecretStore(context).get(provider.name)
@@ -28,8 +51,9 @@ class LlmClient(private val context: Context) {
             val connection = URL(provider.url).openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "POST"
-                connection.connectTimeout = 15_000
-                connection.readTimeout = 30_000
+                // Don't keep you waiting on a silent provider when there is another to try.
+                connection.connectTimeout = if (hasBackup) 6_000 else 15_000
+                connection.readTimeout = if (hasBackup) 12_000 else 30_000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("Authorization", "Bearer $key")

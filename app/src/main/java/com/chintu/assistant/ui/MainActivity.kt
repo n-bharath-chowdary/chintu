@@ -165,7 +165,7 @@ class MainActivity : AppCompatActivity() {
             text(R.id.test_result, "Testing…")
             worker.execute {
                 val message = try {
-                    "Works. The model said: " + LlmClient(this).complete("Reply with one short greeting.", "Hello", LlmProtocol.REPLY_TOKENS).take(100)
+                    "Works. The model said: " + LlmClient(this).ask(settings.provider, "Reply with one short greeting.", "Hello", LlmProtocol.REPLY_TOKENS).take(100)
                 } catch (e: LlmException) {
                     e.message!!
                 }
@@ -194,13 +194,23 @@ class MainActivity : AppCompatActivity() {
             find<EditText>(R.id.model).setText(settings.model(provider))
             find<EditText>(R.id.api_key).hint = if (secrets.has(provider.name)) "Saved. Type to replace" else ""
         }
+        // What happens when the chosen one can't answer, so it is said where the choice is made.
+        val backups = LlmProtocol.fallbackOrder(provider, { secrets.has(it.name) }, model.isReady).drop(1)
+        val backup = if (backups.isEmpty()) "" else " If it can't answer, Chintu uses " +
+            backups.joinToString(", then ") {
+                when (it) {
+                    Provider.LOCAL -> "the model on this phone"
+                    Provider.GEMINI -> "Gemini (Google may use free-tier text)"
+                    Provider.GROQ -> "Groq"
+                }
+            } + "."
         text(
             R.id.privacy,
             when (provider) {
                 Provider.LOCAL -> "${LocalModelSpec.NAME} runs on this phone. Your messages and mail text are not sent anywhere to be answered."
                 Provider.GROQ -> "Text is sent to Groq, which says it does not keep it by default (up to 30 days for abuse or fault checks)."
                 Provider.GEMINI -> "Text is sent to Google. On Gemini's free tier Google may use it, and people may review it."
-            },
+            } + backup,
         )
     }
 
@@ -412,7 +422,7 @@ class MainActivity : AppCompatActivity() {
             R.id.sent_note,
             "Chintu never sends a message by itself. Say \u201cread it\u201d or \u201creply\u201d, or tap the notification; " +
                 "it reads your words back and waits for \u201csend\u201d. With suggestions on, " +
-                (if (settings.provider == Provider.LOCAL) "the on-phone model reads" else "${settings.provider.label} is sent") +
+                (if (settings.provider == Provider.LOCAL) "the on-phone model reads" else "${settings.provider.label} (or a backup model) is sent") +
                 " the last 6 messages of that chat.",
         )
         text(R.id.log, settings.logText.ifEmpty { "Nothing yet." })
