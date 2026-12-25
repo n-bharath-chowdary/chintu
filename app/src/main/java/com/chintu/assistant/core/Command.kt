@@ -22,6 +22,9 @@ sealed interface Command {
     data class TakeNote(val text: String) : Command
     /** Picks up the ringing call. Android lets no app like this one talk to the caller or record them. */
     data object AnswerCall : Command
+    data class Call(val who: String) : Command
+    /** "This is my mom" without saying which contact. */
+    data class ThisIs(val relation: String) : Command
     data class Unsupported(val reason: String) : Command
     /** The local rules did not understand this; it goes to the language model. */
     data class Unknown(val text: String) : Command

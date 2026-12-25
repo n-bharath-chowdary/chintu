@@ -3,6 +3,7 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/root" android:layout_gravity="bottom" android:orientation="vertical" android:background="@drawable/bg_sheet" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="16dp" android:clickable="true">
     <com.chintu.assistant.ui.ChintuView android:id="@+id/orb" android:layout_width="match_parent" android:layout_height="220dp" android:clickable="true" android:focusable="true" android:contentDescription="Listen again" />
     <TextView style="@style/T.Title" android:id="@+id/status" android:text="What can I do?" android:gravity="center" android:minHeight="48dp" android:accessibilityLiveRegion="polite"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/pick" style="@style/B.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Pick contact" android:visibility="gone" />
     <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Input" android:layout_marginTop="14dp" android:hint="Or type it" >
     <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/input" android:inputType="text" android:importantForAutofill="no" android:imeOptions="actionGo" />
 </com.google.android.material.textfield.TextInputLayout>

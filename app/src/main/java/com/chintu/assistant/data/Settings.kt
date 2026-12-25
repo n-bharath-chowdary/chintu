@@ -70,6 +70,11 @@ class Settings(context: Context) {
         get() = lines("aliases").mapNotNull { it.split('\t', limit = 2).takeIf { p -> p.size == 2 } }.associate { it[0] to it[1] }
         set(value) = setLines("aliases", value.map { "${it.key}\t${it.value}" })
 
+    /** The number picked for "mom" and the like, so a renamed or emoji-named contact still works. */
+    var numbers: Map<String, String>
+        get() = lines("numbers").mapNotNull { it.split('\t', limit = 2).takeIf { p -> p.size == 2 } }.associate { it[0] to it[1] }
+        set(value) = setLines("numbers", value.map { "${it.key}\t${it.value}" })
+
     /** Listen for "Hey Chintu". */
     var wakeWord: Boolean
         get() = prefs.getBoolean("wake_word", false)

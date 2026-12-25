@@ -516,7 +516,10 @@ class MainActivity : AppCompatActivity() {
                 "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.",
                 getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT), "Choose assistant app",
             ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
-            Step("Contacts (optional)", "To open a chat by name.", has(Manifest.permission.READ_CONTACTS), "Allow contacts") {
+            Step("Phone calls (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
+                askPermission(Manifest.permission.CALL_PHONE)
+            },
+            Step("Contacts (optional)", "To call or open a chat by name.", has(Manifest.permission.READ_CONTACTS), "Allow contacts") {
                 askPermission(Manifest.permission.READ_CONTACTS)
             },
             Step(

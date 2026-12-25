@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import com.chintu.assistant.data.Settings
 import java.util.Locale
@@ -14,11 +15,13 @@ object Speaker {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var waiting: String? = null
+    private var after: (() -> Unit)? = null
     private var usage = AudioAttributes.USAGE_ASSISTANT
     private val LANGUAGES = setOf("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur")
 
     /** [ringing] plays on the ringtone stream, so it can be heard while the phone rings. */
-    fun speak(context: Context, text: String, ringing: Boolean = false) {
+    fun speak(context: Context, text: String, ringing: Boolean = false, done: (() -> Unit)? = null) {
+        after = done
         usage = if (ringing) AudioAttributes.USAGE_NOTIFICATION_RINGTONE else AudioAttributes.USAGE_ASSISTANT
         val app = context.applicationContext
         val engine = tts
@@ -35,6 +38,21 @@ object Speaker {
                 return@TextToSpeech
             }
             ready = true
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {
+                    Handler(Looper.getMainLooper()).post {
+                        val next = after
+                        after = null
+                        next?.invoke()
+                    }
+                }
+
+                @Deprecated("Required by the platform class.")
+                override fun onError(utteranceId: String?) {
+                    after = null
+                }
+            })
             waiting?.let { line -> tts?.let { say(app, it, line) } }
             waiting = null
         }
@@ -68,6 +86,7 @@ object Speaker {
     }
 
     fun stop() {
+        after = null
         waiting = null
         tts?.stop()
     }

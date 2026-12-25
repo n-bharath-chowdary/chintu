@@ -8,8 +8,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +21,7 @@ import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.Fact
 import com.chintu.assistant.core.InstalledApp
 import com.chintu.assistant.core.MediaControl
+import com.chintu.assistant.core.People
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.mail.MailActivity
 import java.time.ZoneId
@@ -37,7 +36,9 @@ class CommandExecutor(private val context: Context) {
         is Command.Agenda -> CalendarReader(context).describe(command.day)
         is Command.AddEvent -> addEvent(command)
         Command.CheckMail -> start(Intent(context, MailActivity::class.java), "Opening your mail", "Couldn't open mail.")
-        is Command.OpenChat -> openChat(command)
+        is Command.OpenChat -> Contacts(context).reach(command.name, if (command.sms) Then.SMS else Then.WHATSAPP)
+        is Command.Call -> Contacts(context).reach(command.who, Then.CALL)
+        is Command.ThisIs -> Contacts(context).askWhoIs(command.relation)
         is Command.Remember -> remember(command.fact)
         is Command.Forget -> forget(command.what)
         Command.Recall -> Settings(context).notes.let { if (it.isEmpty()) "Nothing yet." else it.joinToString(". ") }
@@ -74,7 +75,7 @@ class CommandExecutor(private val context: Context) {
         return ""
     }
 
-    private fun alias(name: String) = Settings(context).aliases[name.lowercase().removePrefix("my ")] ?: name
+    private fun alias(name: String) = Settings(context).aliases[People.key(name)] ?: name
 
     private fun apps(): List<InstalledApp> {
         val pm = context.packageManager
@@ -94,10 +95,9 @@ class CommandExecutor(private val context: Context) {
                 is AppMatch.Ambiguous -> return "Which one: ${match.labels.take(4).joinToString(", ")}?"
                 AppMatch.None -> return "I couldn't find an app called ${fact.app}."
             }
-            is Fact.Alias -> {
-                settings.aliases = settings.aliases + (fact.alias to fact.target)
-                "Okay, ${fact.alias} means ${fact.target}."
-            }
+            // "Lakshmi is my mom" also answers a waiting "who is mom?", and then makes that call.
+            is Fact.Alias -> Contacts.pending()?.takeIf { it.alias == People.key(fact.alias) }
+                ?.let { Contacts(context).answer(fact.target) } ?: Contacts(context).learn(fact.alias, fact.target)
             is Fact.Note -> "I'll remember that."
         }
         settings.notes = settings.notes - said + said
@@ -109,47 +109,18 @@ class CommandExecutor(private val context: Context) {
         if (what.equals("everything", ignoreCase = true)) {
             settings.notes = emptyList()
             settings.aliases = emptyMap()
+            settings.numbers = emptyMap()
             settings.musicApp = ""
             return "Forgotten."
         }
         val kept = settings.notes.filterNot { what.lowercase() in it.lowercase() }
-        if (kept.size == settings.notes.size) return "I had nothing about $what."
+        val gone = settings.aliases.filter { People.key(what) == it.key || what.equals(it.value, true) }.keys
+        if (kept.size == settings.notes.size && gone.isEmpty()) return "I had nothing about $what."
         settings.notes = kept
-        settings.aliases = settings.aliases.filterNot { what.equals(it.key, true) || what.equals(it.value, true) }
+        settings.aliases = settings.aliases - gone
+        settings.numbers = settings.numbers - gone
         if (what.contains("music", ignoreCase = true)) settings.musicApp = ""
         return "Forgotten."
-    }
-
-    private fun openChat(command: Command.OpenChat): String {
-        if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            return "Allow contacts in Chintu's Setup so I can find the chat."
-        }
-        val wanted = alias(command.name)
-        val people = mutableMapOf<String, String>()
-        context.contentResolver.query(
-            Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NORMALIZED_NUMBER, Phone.NUMBER), null, null, null,
-        )?.use {
-            while (it.moveToNext()) {
-                val name = it.getString(0) ?: continue
-                val number = it.getString(1) ?: it.getString(2) ?: continue
-                people.putIfAbsent(name, number)
-            }
-        }
-        val match = AppMatcher.match(wanted, people.map { InstalledApp(it.key, it.key) })
-        val name = when (match) {
-            is AppMatch.Found -> match.app.label
-            is AppMatch.Ambiguous -> return "Which one: ${match.labels.take(4).joinToString(", ")}?"
-            AppMatch.None -> return "I couldn't find $wanted in your contacts."
-        }
-        val digits = people.getValue(name).filter(Char::isDigit)
-        // A ten-digit number without a country code is taken as Indian.
-        val international = if (digits.length == 10) "91$digits" else digits
-        val intent = if (command.sms) {
-            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:+$international"))
-        } else {
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$international")).setPackage("com.whatsapp")
-        }
-        return start(intent, "Opening $name's chat", "I couldn't open that chat. Is WhatsApp installed?")
     }
 
     private fun open(said: String): String {

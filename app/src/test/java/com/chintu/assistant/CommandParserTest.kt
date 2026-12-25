@@ -9,6 +9,8 @@ import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.MediaControl
 import com.chintu.assistant.core.Fact
+import com.chintu.assistant.core.People
+import com.chintu.assistant.core.PersonMatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -42,7 +44,11 @@ class CommandParserTest {
     }
 
     @Test fun callsAreRefused() {
-        assertTrue(parse("call mom") is Command.Unsupported)
+        assertEquals(Command.Call("mom"), parse("hey Chintu, call mom"))
+        assertEquals(Command.Call("Ravi"), parse("give Ravi a call"))
+        assertEquals(Command.ThisIs("mom"), parse("this is my mom's number"))
+        assertEquals(Command.Remember("Lakshmi is my mom"), parse("Lakshmi is my mom"))
+        assertEquals(Command.Remember("Ravi is my brother"), parse("save Ravi as my brother"))
         assertEquals(Command.AnswerCall, parse("hey Chintu, just answer"))
         assertEquals(Command.AnswerCall, parse("answer the call"))
         assertEquals(Command.TakeNote("buy milk"), parse("take a note buy milk"))
@@ -76,6 +82,17 @@ class CommandParserTest {
         assertEquals(AppMatch.Ambiguous(listOf("YouTube", "YouTube Music")), AppMatcher.match("you", apps))
         assertEquals(AppMatch.None, AppMatcher.match("telegram", apps))
         assertEquals(AppMatch.None, AppMatcher.match("!!", apps))
+    }
+
+    @Test fun findsPeopleStrictly() {
+        val names = listOf("Amma ❤️", "Momin", "Ravi Kumar", "Ravi Teja")
+        assertEquals(PersonMatch.Found("Amma ❤️"), People.match("amma", names))
+        assertEquals(PersonMatch.None, People.match("mom", names))
+        assertEquals(PersonMatch.Several(listOf("Ravi Kumar", "Ravi Teja")), People.match("Ravi", names))
+        assertEquals(PersonMatch.Found("Ravi Teja"), People.match("ravi teja", names))
+        assertEquals("mom", People.key("my Mummy"))
+        assertEquals("Lakshmi", People.answer("it's Lakshmi."))
+        assertEquals(Fact.Alias("mom", "Lakshmi"), Fact.read("my mom is Lakshmi"))
     }
 
     @Test fun opensOneChat() {

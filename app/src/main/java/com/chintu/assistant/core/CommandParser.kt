@@ -11,6 +11,16 @@ object CommandParser {
     private val remember = Regex("^remember\\s+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val note = Regex("^(?:(?:take|write|make|add)\\s+(?:a\\s+)?notes?|note(?:\\s+down)?)[\\s,:]+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val answer = Regex("^(?:just\\s+)?(?:answer|pick up|receive)(?: (?:the|my|this))?(?: (?:call|phone))?$")
+    private val callPatterns = listOf(
+        Regex("^(?:call|phone|ring|dial)(?: up)? (.+)$", RegexOption.IGNORE_CASE),
+        Regex("^(?:make|place) a (?:phone )?call to (.+)$", RegexOption.IGNORE_CASE),
+        Regex("^give (.+?) a (?:call|ring)$", RegexOption.IGNORE_CASE),
+    )
+    private val thisIs = Regex("^this (?:(?:number|contact) )?is my (${People.RELATIONS})(?:'s (?:number|contact))?$", RegexOption.IGNORE_CASE)
+    // Said without "remember": "Lakshmi is my mom", "my mom is Lakshmi".
+    private val relationLast = Regex("^.+ is my (?:${People.RELATIONS})(?:'s (?:number|contact))?$", RegexOption.IGNORE_CASE)
+    private val relationFirst = Regex("^my (?:${People.RELATIONS})(?:'s (?:name|number|contact))? is .+$", RegexOption.IGNORE_CASE)
+    private val saveAs = Regex("^save (.+) as (?:my )?(${People.RELATIONS})$", RegexOption.IGNORE_CASE)
     private val forget = Regex("^forget\\s+(?:about\\s+|that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private const val APP = "(whatsapp|messages|sms)"
     // Speech recognition often hears "chats" as "charts".
@@ -69,8 +79,12 @@ object CommandParser {
         if (mail.matches(lower)) return Command.CheckMail
         agenda(lower)?.let { return Command.Agenda(it) }
 
-        if (lower.startsWith("call ")) {
-            return Command.Unsupported("I can't make calls yet.")
+        thisIs.matchEntire(text)?.let { return Command.ThisIs(it.groupValues[1].lowercase()) }
+        saveAs.matchEntire(text)?.let { return Command.Remember("${it.groupValues[1]} is my ${it.groupValues[2]}") }
+        if (relationLast.matches(text) || relationFirst.matches(text)) return Command.Remember(text)
+        for (pattern in callPatterns) {
+            val who = pattern.matchEntire(text)?.groupValues?.get(1)?.trim() ?: continue
+            return Command.Call(who)
         }
 
         open.matchEntire(text)?.let {

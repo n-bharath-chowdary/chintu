@@ -6,7 +6,7 @@ the phone: your messages and mail are not sent to any online model unless you ch
 - WhatsApp and SMS: drafts replies for you to approve; auto-replies to contacts you pick, or to everyone if you choose.
 - Gmail: reads unread mail, drafts a reply, sends it after you confirm.
 - Calendar: says what is on today or tomorrow, and your next meeting; opens a new meeting filled in.
-- Calls: says who is calling, blocks numbers, silences unknown callers, rejects with a text.
+- Calls: calls people by name ("call mom"), says who is calling, blocks numbers, silences unknown callers, rejects with a text.
 - Opens apps and chats, plays music in the app you choose, takes notes, answers a ringing call, and
   remembers what you tell it to. By typing, push-to-talk or "Hey Chintu". Can be your default assistant.
 
@@ -100,6 +100,12 @@ Turn on **Setup → Wake on "Hey Chintu"** and allow **display over other apps**
 
 Chintu's voice, speed and pitch, and the language you speak to it, are under **Setup → Voice and microphone**.
 
+### Calling
+
+"Call mom" dials the contact saved as mom. If there is none, Chintu asks who you mean: say the name, or
+tap **Pick contact** (the way to choose a contact saved only with emoji). It remembers the answer.
+It never guesses between two contacts. Allow **Phone calls** in Setup, or it only fills in the dialer.
+
 ## What is sent, and to whom
 
 **On the phone (the default): nothing is sent to a model.** The only connections are the one-time model
@@ -149,7 +155,8 @@ Emoji are removed from text before the on-phone model sees it: its engine crashe
 `open <app>` · `play music` · `play <song or artist>` · `play <song> on spotify` / `youtube music` / `youtube` ·
 `pause` · `resume` · `next` · `previous` · `check my mail` · `what's on my calendar` ·
 `meetings tomorrow` · `next meeting` · `open WhatsApp and Ravi's chat` · `answer` ·
-`take a note <words>` · `remember llama is my music app` · `remember Lakshmi is my mom` ·
+`take a note <words>` · `remember llama is my music app` · `call <name or number>` · `Lakshmi is my mom` ·
+`this is my mom` ·
 `what do you remember` · `forget <words>` · `forget everything`. Anything else goes to the model, including
 "add lunch with Asha tomorrow at 1".
 
