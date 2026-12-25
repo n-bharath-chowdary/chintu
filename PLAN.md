@@ -9,7 +9,7 @@ An open-source Android personal assistant. Anyone installs the APK from GitHub R
 1. WhatsApp and SMS: read, draft, reply. Open apps, play music.
 2. Gmail: read, draft, reply over IMAP/SMTP with a Google **app password** (needs 2-step verification). Encrypted on the phone, never logged or committed.
 3. Calendar and meetings. An app password does not cover calendar: use the phone's own calendar provider.
-4. Calls: screen, reject with a text, announce the caller. No call answering: it was tried and removed at the owner's request (2026-12-25).
+4. Calls: dial people by name ("call mom"). Answering and screening were tried and removed at the owner's request (2026-12-25).
 
 Replies are drafted for approval. Automatic sending is opt-in, per contact.
 

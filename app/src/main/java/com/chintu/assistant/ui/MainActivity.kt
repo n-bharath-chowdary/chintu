@@ -28,7 +28,6 @@ import androidx.core.view.WindowCompat
 import com.chintu.assistant.reply.Notifier
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
-import com.chintu.assistant.calls.CallsActivity
 import com.chintu.assistant.wake.WakeService
 import kotlin.math.roundToInt
 import com.google.android.material.slider.Slider
@@ -70,7 +69,6 @@ class MainActivity : AppCompatActivity() {
 
         click(R.id.orb) { startActivity(Intent(this, AssistActivity::class.java)) }
         click(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
-        click(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
         click(R.id.people) { startActivity(Intent(this, PeopleActivity::class.java)) }
         click(R.id.lock_screen) {
             Notifier.createChannels(this)
@@ -454,7 +452,7 @@ class MainActivity : AppCompatActivity() {
                 "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.",
                 getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT), "Choose assistant app",
             ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
-            Step("Phone calls (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
+            Step("Dialing (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
                 askPermission(Manifest.permission.CALL_PHONE)
             },
             Step("Contacts (optional)", "To call or open a chat by name.", has(Manifest.permission.READ_CONTACTS), "Allow contacts") {

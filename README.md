@@ -15,10 +15,9 @@ It reads your messages and mail, drafts replies, and sends nothing until you say
 <p align="center">
 <img src="docs/screenshots/who-do-you-mean.png" width="200" alt="Chintu asking who mom is">
 <img src="docs/screenshots/people.png" width="200" alt="People Chintu remembers">
-<img src="docs/screenshots/calls.png" width="200" alt="Call settings">
+<img src="docs/screenshots/setup.png" width="200" alt="Setup steps">
 <img src="docs/screenshots/first-run.png" width="200" alt="First run, downloading the model">
 </p>
-<p align="center"><sub>Screens rendered from the app's own layouts with sample data, not photographed on a phone.</sub></p>
 
 ## What it does
 
@@ -26,7 +25,7 @@ It reads your messages and mail, drafts replies, and sends nothing until you say
 | --- | --- |
 | **Messages** | Shows new WhatsApp and SMS messages, reads them out, offers reply buttons, takes a dictated reply. |
 | **Mail** | Lists unread Gmail, drafts a reply you can edit, sends after you confirm. |
-| **Calls** | "Call mom". Says who is calling, silences strangers, rejects blocked numbers, rejects with a text. |
+| **Calling** | "Call mom" dials the person, and asks once if it does not know who you mean. |
 | **Calendar** | What is on today or tomorrow, your next meeting, a new event filled in. |
 | **Phone** | Opens apps and chats, plays music in the app you choose, takes notes. |
 | **Memory** | A page for each person: what you told it about them and what they sent. |
@@ -98,15 +97,11 @@ it the app is capped at 100 people, who must click past an "unverified app" warn
 [sign-ins expire after 7 days](https://support.google.com/cloud/answer/15549945). An app password needs none of that.
 </details>
 
-### Calls
+### Calling someone
 
 "Call mom" dials the contact saved as mom. If there is none, Chintu asks who you mean: say the name or tap
 **Pick contact** (the way to choose a contact saved only with emoji). It remembers, and never guesses between
-two contacts.
-
-On **Calls**, make Chintu your call screening app to have it say who is calling, silence numbers that are not in
-your contacts, reject numbers you block, and put **Reject + text** on a ringing call's notification. Only one
-app can hold that role, so it replaces your current spam or caller ID screener. Your phone app still answers calls.
+two contacts. Allow **Dialing** in Setup, or it only fills in your dialer. Chintu does not handle incoming calls.
 
 ### "Hey Chintu"
 
@@ -154,8 +149,8 @@ download from Hugging Face, Gmail when you open Mail, and whatever your phone's 
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
 
-Nothing else is sent to it. Calendar entries, contacts, call numbers and your keys are
-never sent to it. Your mail goes only between the phone and Gmail, and texts go through your SIM.
+Nothing else is sent to it. Calendar entries, contacts, phone numbers and your keys are
+never sent to it. Your mail goes only between the phone and Gmail.
 
 - Contact names and numbers are not added to chat drafts, but anything written inside a message is sent.
 - The next two rules apply to the on-phone model too: it is never given these.
@@ -170,19 +165,19 @@ never sent to it. Your mail goes only between the phone and Gmail, and texts go 
 
 ## Limits
 
-- **Chintu does not answer calls or talk to callers.** Without root, Android gives an ordinary app no way to
-  put its voice into a phone call.
+- **Chintu does not answer, screen or record calls.** Your phone app handles incoming calls.
 - It does not tap buttons inside other apps.
 - No automatic email replies, mail notifications, attachments, "reply all", images or voice notes, and it does
   not write a new message for you (it opens the chat; you type).
 - **Testing:** the logic has unit tests and the Gmail code runs against a test mail server, but device behaviour
-  has had only light use on one Infinix phone. Sending through WhatsApp's reply button, real Gmail sending,
-  "Hey Chintu" with a real voice, and call screening are not confirmed. The **Activity** list at the bottom of
+  has had only light use on one Infinix phone. Sending through WhatsApp's reply button, real Gmail sending
+  and "Hey Chintu" with a real voice are not confirmed. The **Activity** list at the bottom of
   Setup records what happened, without message text; include it when you report a problem.
 - Google has announced that from 2027 sideloaded apps in more countries will need a registered developer.
 
-**Upgrading from an earlier build?** Chintu's own call screen and call recording are gone. If you had made
-Chintu your phone app, check **Default apps** shows your phone's own app. Old recordings stay in `Music/Chintu calls`.
+**Upgrading from an earlier build?** The Calls section is gone: no call screen, recording, screening or blocked
+list, so numbers you blocked in Chintu will ring again. Check **Default apps** shows your phone's own phone and
+caller ID apps. Old recordings stay in `Music/Chintu calls`.
 
 ## Build it yourself
 

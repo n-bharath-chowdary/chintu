@@ -3,8 +3,6 @@ package com.chintu.assistant
 import com.chintu.assistant.core.AgendaDay
 import com.chintu.assistant.core.AgendaText
 import com.chintu.assistant.core.CalendarEvent
-import com.chintu.assistant.core.CallAction
-import com.chintu.assistant.core.CallPolicy
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
@@ -18,7 +16,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-class AgendaAndCallTest {
+class AgendaTest {
     private val zone = ZoneId.of("Asia/Kolkata")
     private fun at(s: String) = LocalDateTime.parse(s).atZone(zone).toInstant().toEpochMilli()
     private fun utc(s: String) = LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -72,22 +70,5 @@ class AgendaAndCallTest {
         assertThrows(LlmException::class.java) {
             LlmProtocol.responseText("{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"I will\"}}]}")
         }
-    }
-
-    @Test fun callRules() {
-        val blocked = setOf("+91 98765 43210")
-        assertEquals(CallAction.REJECT, CallPolicy.decide("9876543210", true, blocked, false))
-        assertEquals(CallAction.RING, CallPolicy.decide("9876500000", false, blocked, false))
-        assertEquals(CallAction.SILENCE, CallPolicy.decide("9876500000", false, blocked, true))
-        assertEquals(CallAction.SILENCE, CallPolicy.decide(null, false, blocked, true))
-        assertEquals(CallAction.RING, CallPolicy.decide("9876500000", true, blocked, true))
-    }
-
-    @Test fun automaticTextsAreOptInAndLimited() {
-        val optedIn = setOf("9876543210")
-        assertTrue(CallPolicy.autoText("+919876543210", optedIn, 0, 10_000_000))
-        assertFalse(CallPolicy.autoText("+919876543210", optedIn, 9_000_000, 10_000_000))
-        assertFalse(CallPolicy.autoText("9876500000", optedIn, 0, 10_000_000))
-        assertFalse(CallPolicy.autoText("56767", setOf("56767"), 0, 10_000_000))
     }
 }

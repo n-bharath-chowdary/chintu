@@ -79,32 +79,6 @@ class Settings(context: Context) {
         get() = prefs.getString("gmail", "")!!
         set(value) = prefs.edit().putString("gmail", value.trim()).apply()
 
-    var announceCalls: Boolean
-        get() = prefs.getBoolean("announce", false)
-        set(value) = prefs.edit().putBoolean("announce", value).apply()
-
-    var silenceUnknown: Boolean
-        get() = prefs.getBoolean("silence_unknown", false)
-        set(value) = prefs.edit().putBoolean("silence_unknown", value).apply()
-
-    var rejectText: String
-        get() = prefs.getString("reject_text", null) ?: "Can't talk now, will call you back."
-        set(value) = prefs.edit().putString("reject_text", value.trim()).apply()
-
-    /** Numbers whose calls are rejected. */
-    var blocked: Set<String>
-        get() = prefs.getStringSet("blocked", emptySet())!!.toSet()
-        set(value) = prefs.edit().putStringSet("blocked", value).apply()
-
-    /** Blocked numbers that also get the text automatically: opt-in, per number. */
-    var textOnReject: Set<String>
-        get() = prefs.getStringSet("text_on_reject", emptySet())!!.toSet()
-        set(value) = prefs.edit().putStringSet("text_on_reject", value).apply()
-
-    fun lastRejectText(number: String): Long = prefs.getLong("texted_$number", 0)
-
-    fun recordRejectText(number: String, at: Long) = prefs.edit().putLong("texted_$number", at).apply()
-
     /** True the first time only, so re-posted notifications are not answered twice. */
     @Synchronized
     fun markHandled(signature: String): Boolean {

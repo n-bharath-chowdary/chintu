@@ -28,7 +28,7 @@ object Notifier {
             NotificationChannel(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) },
         )
         manager.deleteNotificationChannel("drafts")
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_SENT, "Calls and notices", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_SENT, "Notices", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun id(conversation: String) = conversation.hashCode()
@@ -123,18 +123,6 @@ object Notifier {
             .setAutoCancel(true)
             .build()
         post(context, id(conversation), notification)
-    }
-
-    /** An incoming call. [reject] adds its button. */
-    fun call(context: Context, conversation: String, title: String, reject: PendingIntent?) {
-        val builder = NotificationCompat.Builder(context, CHANNEL_SENT)
-            .setSmallIcon(R.drawable.ic_chintu)
-            .setContentTitle(title)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setTimeoutAfter(60_000)
-            .setSilent(true)
-        if (reject != null) builder.addAction(0, "Reject + text", reject)
-        post(context, id(conversation), builder.build())
     }
 
     fun cancel(context: Context, conversation: String) =

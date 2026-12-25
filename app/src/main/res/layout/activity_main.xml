@@ -14,17 +14,10 @@
     <com.google.android.material.progressindicator.LinearProgressIndicator android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model_progress" android:layout_marginTop="14dp" android:max="1000" app:trackCornerRadius="4dp" app:trackThickness="8dp" app:trackColor="#3339FF6A" />
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/model_action" style="@style/B.Primary" android:layout_marginTop="14dp" android:text="Download" />
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp" android:baselineAligned="false">
-<LinearLayout android:id="@+id/mail" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
+<LinearLayout style="@style/Panel" android:id="@+id/mail" android:layout_marginTop="12dp" android:layout_marginBottom="0dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
     <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_mail" app:tint="@color/neon_orange" android:importantForAccessibility="no" />
-    <TextView style="@style/T.Title" android:text="Mail" android:layout_marginTop="22dp"/>
-    <TextView style="@style/T.Caption" android:id="@+id/mail_sub" android:text="Read and reply" android:layout_marginTop="4dp"/>
-</LinearLayout>
-<LinearLayout android:id="@+id/calls" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
-    <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_phone" app:tint="@color/neon_orange" android:importantForAccessibility="no" />
-    <TextView style="@style/T.Title" android:text="Calls" android:layout_marginTop="22dp"/>
-    <TextView style="@style/T.Caption" android:id="@+id/calls_sub" android:text="Screen and announce" android:layout_marginTop="4dp"/>
-</LinearLayout>
+    <TextView style="@style/T.Title" android:text="Mail" android:layout_marginTop="10dp" />
+    <TextView style="@style/T.Caption" android:id="@+id/mail_sub" android:text="Read your mail and reply" android:layout_marginTop="4dp"/>
 </LinearLayout>
 <LinearLayout style="@style/Panel" android:id="@+id/people" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true">
     <TextView style="@style/T.Title" android:text="People" />
