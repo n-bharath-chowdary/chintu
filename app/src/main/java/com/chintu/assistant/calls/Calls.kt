@@ -16,6 +16,9 @@ object Calls {
     /** This call was picked up with Answer with Chintu, so its screen starts bare. */
     var withChintu = false
 
+    /** The line under the name on the call screen: what Chintu is doing or saying. */
+    var note = ""
+
     /** The call screen, while it is showing. */
     var watcher: (() -> Unit)? = null
 

@@ -14,6 +14,7 @@ val sherpaSha256 = "5a629a899888cb2760e245d9d5340858b15591aee7fa13644cf57199ff28
 
 android {
     namespace = "com.chintu.assistant"
+    buildFeatures { aidl = true }
     compileSdk = 35
 
     defaultConfig {
@@ -70,6 +71,9 @@ dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     // "Hey Chintu" detector (Apache 2.0), published only as a GitHub release file.
     implementation("com.k2fsa:sherpa-onnx:$sherpaVersion@aar")
+    // Shizuku (MIT): lets the call helper run with the access needed to speak on a call.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("com.sun.mail:android-mail:1.6.7")
     implementation("com.sun.mail:android-activation:1.6.7")
     testImplementation("junit:junit:4.13.2")

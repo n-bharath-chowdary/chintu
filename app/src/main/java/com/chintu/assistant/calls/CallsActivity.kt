@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.RemoteException
 import android.provider.Settings as SystemSettings
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -20,8 +21,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
+import rikka.shizuku.Shizuku
 
 class CallsActivity : AppCompatActivity() {
+    private companion object {
+        const val SHIZUKU = "https://shizuku.rikka.app/download/"
+        const val SHIZUKU_APP = "moe.shizuku.privileged.api"
+    }
+
     private val settings by lazy { Settings(this) }
     private val permissions = arrayOf(
         Manifest.permission.READ_CONTACTS, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.SEND_SMS,
@@ -62,6 +69,20 @@ class CallsActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.allow_recording).setOnClickListener {
             startActivity(Intent(SystemSettings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        findViewById<MaterialButton>(R.id.talk_allow).setOnClickListener {
+            if (CallLink.problem() != null && !CallLink.ask()) {
+                // Installed but not started: open it. Not installed: the download page.
+                packageManager.getLaunchIntentForPackage(SHIZUKU_APP)?.let(::startActivity) ?: open(SHIZUKU)
+            } else {
+                refresh()
+            }
+        }
+        findViewById<MaterialButton>(R.id.talk_get).setOnClickListener { open(SHIZUKU) }
+        findViewById<MaterialSwitch>(R.id.talk_reply).apply {
+            isChecked = settings.callTalk
+            setOnCheckedChangeListener { _, on -> settings.callTalk = on }
+        }
+        findViewById<EditText>(R.id.greeting).setText(settings.greeting)
         findViewById<MaterialSwitch>(R.id.transcribe).apply {
             isChecked = settings.transcribeCalls
             setOnCheckedChangeListener { _, on -> settings.transcribeCalls = on }
@@ -86,6 +107,45 @@ class CallsActivity : AppCompatActivity() {
         }
     }
 
+    private val allowed = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { refresh() } }
+
+    override fun onStart() {
+        super.onStart()
+        Shizuku.addRequestPermissionResultListener(allowed)
+    }
+
+    override fun onStop() {
+        Shizuku.removeRequestPermissionResultListener(allowed)
+        super.onStop()
+    }
+
+    private fun open(address: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+        } catch (e: ActivityNotFoundException) {
+            findViewById<TextView>(R.id.talk_state).text = "Open $address in a browser."
+        }
+    }
+
+    /** Asks the helper itself whether this phone allows it, so you know before a real call. */
+    private fun checkTalking() {
+        val state = findViewById<TextView>(R.id.talk_state)
+        findViewById<View>(R.id.talk_get).visibility =
+            if (packageManager.getLaunchIntentForPackage(SHIZUKU_APP) == null) View.VISIBLE else View.GONE
+        val problem = CallLink.problem()
+        state.text = problem ?: "Checking this phone…"
+        findViewById<View>(R.id.talk_allow).visibility = View.VISIBLE
+        if (problem != null) return
+        CallLink.connect(this) { bridge ->
+            val answer = try {
+                if (bridge == null) "The Shizuku helper didn't start." else bridge.check()
+            } catch (e: RemoteException) {
+                "The Shizuku helper stopped."
+            }
+            state.text = answer ?: "Ready: this phone lets Chintu speak on calls."
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         refresh()
@@ -93,6 +153,7 @@ class CallsActivity : AppCompatActivity() {
 
     override fun onPause() {
         settings.rejectText = findViewById<EditText>(R.id.reject_text).text.toString()
+        settings.greeting = findViewById<EditText>(R.id.greeting).text.toString()
         super.onPause()
     }
 
@@ -126,6 +187,7 @@ class CallsActivity : AppCompatActivity() {
         val recording = CallRecorder.enabled(this)
         findViewById<TextView>(R.id.recording_state).text = if (recording) "Call recording is on" else "Call recording is off"
         findViewById<View>(R.id.allow_recording).visibility = if (recording) View.GONE else View.VISIBLE
+        checkTalking()
         showBlocked()
     }
 

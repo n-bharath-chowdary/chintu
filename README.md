@@ -184,6 +184,22 @@ the call screen. **People** lists the pages, can forget one, and can copy them t
 access, and forgetting someone in Chintu does not delete them. Notes stay off the call screen while the
 phone is locked.
 
+## Chintu talks to your caller
+
+No ordinary Android app may put sound into a phone call. Chintu does it through
+[Shizuku](https://shizuku.rikka.app/), which lets a small helper run with the access a computer on a USB
+cable would have. The helper's whole interface is in `ICallBridge.aidl`: check the phone, start and stop
+call sound. **Shizuku access is powerful**: allow only apps you trust.
+
+Needs Android 14 or newer, a phone whose sound system allows it (the Calls screen tells you), and Chintu
+as the phone app. Install Shizuku, pair and start it (again after every restart), then tap **Allow and
+check this phone** on the Calls screen.
+
+On **Answer with Chintu** your microphone is muted, Chintu greets the caller, listens and replies, then
+ends the call. **I'll talk** hands the call to you. Without **Reply to what they say**, nothing leaves the
+phone: Chintu takes the message. With it, each thing the caller says goes to Google Gemini. Both voices
+are saved in `Music/Chintu calls`. If Chintu can't talk, the speaker comes on and it says why.
+
 ## Commands
 
 `open <app>` · `play music` · `play <song or artist>` · `play <song> on spotify` / `youtube music` / `youtube` ·
