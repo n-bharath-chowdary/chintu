@@ -17,10 +17,11 @@ import com.chintu.assistant.reply.Notifier
 
 object CallActions {
     const val REJECT = "com.chintu.assistant.REJECT_WITH_TEXT"
+    const val ANSWER = "com.chintu.assistant.ANSWER"
     const val SMS_RESULT = "com.chintu.assistant.SMS_RESULT"
     private const val NOTICE = "calls"
 
-    fun showCall(context: Context, number: String?, title: String) {
+    fun showCall(context: Context, number: String?, title: String, ringing: Boolean = false) {
         Notifier.createChannels(context)
         val canText = number != null && number.count(Char::isDigit) >= 10
         val reject = if (!canText) null else PendingIntent.getBroadcast(
@@ -28,7 +29,26 @@ object CallActions {
             Intent(context, CallActionReceiver::class.java).setAction(REJECT).setData(Uri.fromParts("tel", number, null)),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        Notifier.call(context, NOTICE, title, reject)
+        val canAnswer = ringing && context.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
+        val answer = if (!canAnswer) null else PendingIntent.getBroadcast(
+            context, 2,
+            Intent(context, CallActionReceiver::class.java).setAction(ANSWER),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        Notifier.call(context, NOTICE, title, reject, answer)
+    }
+
+    /** Picks up. You talk to the caller: Android lets no app like this speak into a call. */
+    @SuppressLint("MissingPermission") // Checked just above the call.
+    fun answer(context: Context) {
+        RingButton.hide()
+        if (context.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+            Notifier.info(context, NOTICE, "Couldn't answer", "Allow phone calls on the Calls screen.")
+            return
+        }
+        @Suppress("DEPRECATION")
+        context.getSystemService(TelecomManager::class.java).acceptRingingCall()
+        Notifier.cancel(context, NOTICE)
     }
 
     fun sendText(context: Context, number: String, text: String) {
@@ -65,6 +85,7 @@ object CallActions {
             Notifier.info(context, NOTICE, "No text sent", "The call had already ended.")
             return
         }
+        RingButton.hide()
         Notifier.cancel(context, NOTICE)
         sendText(context, number, Settings(context).rejectText)
     }
@@ -80,6 +101,7 @@ object CallActions {
 class CallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            CallActions.ANSWER -> CallActions.answer(context)
             CallActions.REJECT -> intent.data?.schemeSpecificPart?.let { CallActions.rejectAndText(context, it) }
             CallActions.SMS_RESULT -> CallActions.smsResult(context, resultCode)
         }

@@ -106,6 +106,13 @@ Chintu's voice, speed and pitch, and the language you speak to it, are under **S
 tap **Pick contact** (the way to choose a contact saved only with emoji). It remembers the answer.
 It never guesses between two contacts. Allow **Phone calls** in Setup, or it only fills in the dialer.
 
+### Answer with Chintu
+
+While the phone rings, an **Answer with Chintu** button floats over the call screen, and the call
+notification has the same button (the only one on a locked phone). It picks up; you do the talking.
+It needs Chintu as the call screener, the permissions on the **Calls** screen and **display over other
+apps**. Not yet tried on a real phone.
+
 ## What is sent, and to whom
 
 **On the phone (the default): nothing is sent to a model.** The only connections are the one-time model

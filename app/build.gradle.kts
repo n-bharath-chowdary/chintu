@@ -21,7 +21,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = "1.3.$versionCode"
+        versionName = "1.4.$versionCode"
         // Phones only: leaving out the emulator libraries halves the download.
         ndk { abiFilters += "arm64-v8a" }
     }

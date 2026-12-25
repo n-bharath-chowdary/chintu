@@ -83,14 +83,15 @@ object Notifier {
         post(context, id(conversation), notification)
     }
 
-    /** An incoming call. [reject] adds the "Reject + text" button. */
-    fun call(context: Context, conversation: String, title: String, reject: PendingIntent?) {
+    /** An incoming call. [answer] and [reject] add their buttons. */
+    fun call(context: Context, conversation: String, title: String, reject: PendingIntent?, answer: PendingIntent?) {
         val builder = NotificationCompat.Builder(context, CHANNEL_SENT)
             .setSmallIcon(R.drawable.ic_chintu)
             .setContentTitle(title)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setTimeoutAfter(60_000)
             .setSilent(true)
+        if (answer != null) builder.addAction(0, "Answer with Chintu", answer)
         if (reject != null) builder.addAction(0, "Reject + text", reject)
         post(context, id(conversation), builder.build())
     }

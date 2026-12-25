@@ -2,6 +2,7 @@ package com.chintu.assistant.calls
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -24,6 +25,7 @@ class CallsActivity : AppCompatActivity() {
     private val settings by lazy { Settings(this) }
     private val permissions = arrayOf(
         Manifest.permission.READ_CONTACTS, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.SEND_SMS,
+        Manifest.permission.READ_PHONE_STATE,
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +43,13 @@ class CallsActivity : AppCompatActivity() {
             }
         }
         findViewById<MaterialButton>(R.id.allow_call_permissions).setOnClickListener { requestPermissions(permissions, 2) }
+        findViewById<MaterialButton>(R.id.allow_overlay).setOnClickListener {
+            try {
+                startActivity(Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", packageName, null)))
+            } catch (e: ActivityNotFoundException) {
+                startActivity(Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+        }
         findViewById<MaterialSwitch>(R.id.announce).apply {
             isChecked = settings.announceCalls
             setOnCheckedChangeListener { _, on -> settings.announceCalls = on }
@@ -91,8 +100,10 @@ class CallsActivity : AppCompatActivity() {
         findViewById<View>(R.id.allow_role).visibility = if (held) View.GONE else View.VISIBLE
         val granted = permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         findViewById<TextView>(R.id.step_permissions).text =
-            if (granted) "Contacts, end call and SMS allowed" else "Needs contacts, end call and SMS"
+            if (granted) "Contacts, phone calls and SMS allowed" else "Needs contacts, phone calls and SMS"
         findViewById<View>(R.id.allow_call_permissions).visibility = if (granted) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.allow_overlay).visibility =
+            if (SystemSettings.canDrawOverlays(this)) View.GONE else View.VISIBLE
         showBlocked()
     }
 

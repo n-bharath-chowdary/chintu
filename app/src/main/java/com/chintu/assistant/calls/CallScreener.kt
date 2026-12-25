@@ -49,7 +49,8 @@ class CallScreener : CallScreeningService() {
                 CallActions.showCall(this, number, "Silenced: $who")
             }
             CallAction.RING -> {
-                CallActions.showCall(this, number, "Call from $who")
+                CallActions.showCall(this, number, "Call from $who", ringing = true)
+                RingButton.show(this)
                 val ringerOn = getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
                 if (settings.announceCalls && ringerOn) {
                     val app = applicationContext

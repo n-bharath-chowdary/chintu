@@ -14,7 +14,8 @@
 <LinearLayout style="@style/Panel">
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/announce" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Say who is calling" />
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/silence_unknown" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Silence numbers not in contacts" />
-    <TextView style="@style/T.Caption" android:text="Chintu cannot answer a call or talk to the caller: Android does not allow it." android:layout_marginTop="8dp"/>
+    <TextView style="@style/T.Caption" android:text="While it rings, tap Answer with Chintu to pick up. You do the talking: Android does not let Chintu speak to the caller." android:layout_marginTop="8dp"/>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/allow_overlay" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Show the button over the call screen" />
 </LinearLayout>
 <TextView style="@style/T.Section" android:text="Reject with a text" />
 <LinearLayout style="@style/Panel">
