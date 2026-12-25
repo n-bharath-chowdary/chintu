@@ -30,6 +30,10 @@ import com.chintu.assistant.assist.AssistActivity
 import com.chintu.assistant.calls.CallsActivity
 import com.chintu.assistant.core.Channel
 import com.chintu.assistant.core.Contact
+import com.chintu.assistant.wake.WakeService
+import kotlin.math.roundToInt
+import com.google.android.material.slider.Slider
+import com.chintu.assistant.assist.Speaker
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.LocalModelSpec
@@ -283,7 +287,31 @@ class MainActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, value -> changed(value) }
         }
         switch(R.id.draft_switch, settings.draftEnabled) { settings.draftEnabled = it }
-        switch(R.id.auto_switch, settings.autoEnabled) { settings.autoEnabled = it }
+        switch(R.id.auto_switch, settings.autoEnabled) {
+            settings.autoEnabled = it
+            showEveryone()
+        }
+        switch(R.id.everyone_switch, settings.autoEveryone) {
+            if (it && !settings.autoEveryone) confirmEveryone() else {
+                settings.autoEveryone = it
+                showEveryone()
+            }
+        }
+        switch(R.id.groups_switch, settings.autoGroups) { settings.autoGroups = it }
+        showEveryone()
+        click(R.id.music_app) { chooseMusicApp() }
+        setUpVoice()
+        find<MaterialSwitch>(R.id.wake_switch).apply {
+            isChecked = settings.wakeWord
+            setOnCheckedChangeListener { _, on ->
+                settings.wakeWord = on
+                if (on && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    askPermission(Manifest.permission.RECORD_AUDIO)
+                }
+                WakeService.sync(this@MainActivity)
+                showSteps()
+            }
+        }
         switch(R.id.run_switch, settings.keepRunning) {
             settings.keepRunning = it
             KeepAliveService.sync(this)
@@ -300,6 +328,120 @@ class MainActivity : AppCompatActivity() {
                 showContacts()
             }
         }
+    }
+
+    private fun setUpVoice() {
+        val languages = listOf(
+            "en-IN" to "English (India)", "en-US" to "English (US)", "en-GB" to "English (UK)", "hi-IN" to "Hindi",
+            "te-IN" to "Telugu", "ta-IN" to "Tamil", "kn-IN" to "Kannada", "ml-IN" to "Malayalam",
+        )
+        fun showLanguage() = text(
+            R.id.speech_language,
+            "I speak: " + (languages.firstOrNull { it.first == settings.speechLanguage }?.second ?: settings.speechLanguage),
+        )
+        showLanguage()
+        click(R.id.speech_language) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("What do you speak?")
+                .setSingleChoiceItems(
+                    languages.map { it.second }.toTypedArray(),
+                    languages.indexOfFirst { it.first == settings.speechLanguage },
+                ) { dialog, which ->
+                    settings.speechLanguage = languages[which].first
+                    showLanguage()
+                    dialog.dismiss()
+                }
+                .show()
+        }
+        click(R.id.voice_pick) {
+            Speaker.voices(this) { voices ->
+                if (isFinishing || isDestroyed) return@voices
+                if (voices.isEmpty()) {
+                    toast("No voices yet. Check Settings > Text-to-speech output.")
+                    return@voices
+                }
+                val seen = mutableMapOf<String, Int>()
+                val names = listOf("Phone default") + voices.map {
+                    val language = it.locale.displayName
+                    val number = (seen[language] ?: 0) + 1
+                    seen[language] = number
+                    "$language, voice $number" + if (it.isNetworkConnectionRequired) " (online)" else ""
+                }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Chintu's voice")
+                    .setSingleChoiceItems(
+                        names.toTypedArray(),
+                        voices.indexOfFirst { it.name == settings.voice } + 1,
+                    ) { _, which ->
+                        settings.voice = if (which == 0) "" else voices[which - 1].name
+                        sample()
+                    }
+                    .setPositiveButton("Done", null)
+                    .show()
+            }
+        }
+        find<Slider>(R.id.voice_speed).apply {
+            value = (settings.voiceSpeed * 10).roundToInt() / 10f
+            addOnChangeListener { _, v, _ -> settings.voiceSpeed = v }
+        }
+        find<Slider>(R.id.voice_pitch).apply {
+            value = (settings.voicePitch * 10).roundToInt() / 10f
+            addOnChangeListener { _, v, _ -> settings.voicePitch = v }
+        }
+        click(R.id.voice_test) { sample() }
+    }
+
+    private fun sample() = Speaker.speak(this, "Hi, I'm Chintu. Shall I play your music?")
+
+    private fun confirmEveryone() {
+        val everyone = find<MaterialSwitch>(R.id.everyone_switch)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Reply to everyone?")
+            .setMessage(
+                "Chintu will send messages in your name to anyone who writes, including work and strangers, " +
+                    "without asking you. The model on the phone can get things wrong. Messages that look like codes " +
+                    "or account numbers are still skipped.",
+            )
+            .setPositiveButton("Turn on") { _, _ ->
+                settings.autoEveryone = true
+                find<MaterialSwitch>(R.id.auto_switch).isChecked = true
+                showEveryone()
+            }
+            .setNegativeButton("Cancel") { _, _ -> everyone.isChecked = false }
+            .setOnCancelListener { everyone.isChecked = false }
+            .show()
+    }
+
+    /** "Groups" only means something while everyone is being answered. */
+    private fun showEveryone() {
+        find<View>(R.id.groups_switch).visibility =
+            if (settings.autoEnabled && settings.autoEveryone) View.VISIBLE else View.GONE
+    }
+
+    private fun chooseMusicApp() {
+        val apps = packageManager
+            .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.loadLabel(packageManager).toString() to it.activityInfo.packageName }
+            .distinctBy { it.second }
+            .sortedBy { it.first.lowercase() }
+        val names = listOf("Let Android choose") + apps.map { it.first }
+        val packages = listOf("") + apps.map { it.second }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Music app")
+            .setSingleChoiceItems(names.toTypedArray(), packages.indexOf(settings.musicApp).coerceAtLeast(0)) { dialog, which ->
+                settings.musicApp = packages[which]
+                showMusicApp()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun showMusicApp() {
+        val chosen = settings.musicApp
+        val label = chosen.takeIf { it.isNotEmpty() }?.let {
+            runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(it, 0)).toString() }.getOrNull()
+        }
+        text(R.id.music_app, label?.let { "Music app: $it" } ?: "Choose music app")
     }
 
     private fun showContacts() {
@@ -328,11 +470,14 @@ class MainActivity : AppCompatActivity() {
         showModel()
         showSteps()
         showContacts()
+        showMusicApp()
+        // Here, on screen, Android allows the microphone to start.
+        WakeService.sync(this)
         text(
             R.id.sent_note,
             (if (settings.provider == Provider.LOCAL) "The model reads" else "Sent to ${settings.provider.label}:") +
                 " the text of up to the last 6 messages in that chat notification, including your own. Messages that " +
-                "look like codes, passwords or account numbers are skipped, and group chats are ignored.",
+                "look like codes, passwords or account numbers are skipped. Group chats are ignored unless you include them.",
         )
         text(R.id.log, settings.logText.ifEmpty { "Nothing yet." })
     }
@@ -371,6 +516,18 @@ class MainActivity : AppCompatActivity() {
                 "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.",
                 getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT), "Choose assistant app",
             ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
+            Step("Phone calls (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
+                askPermission(Manifest.permission.CALL_PHONE)
+            },
+            Step("Contacts (optional)", "To call or open a chat by name.", has(Manifest.permission.READ_CONTACTS), "Allow contacts") {
+                askPermission(Manifest.permission.READ_CONTACTS)
+            },
+            Step(
+                "Open on \"Hey Chintu\"", "Lets Chintu show itself over other apps when it hears you.",
+                SystemSettings.canDrawOverlays(this), "Allow display over apps",
+            ) {
+                openFirst(Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            },
             Step("Calendar (optional)", "To read your day aloud.", has(Manifest.permission.READ_CALENDAR), "Allow calendar") {
                 askPermission(Manifest.permission.READ_CALENDAR)
             },

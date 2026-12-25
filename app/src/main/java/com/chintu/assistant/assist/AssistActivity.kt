@@ -2,6 +2,9 @@ package com.chintu.assistant.assist
 
 import android.Manifest
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -15,8 +18,12 @@ import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
+import com.chintu.assistant.llm.LocalModel
+import com.chintu.assistant.core.Provider
 import com.chintu.assistant.ui.ChintuView
+import com.chintu.assistant.wake.WakeService
 import com.chintu.assistant.ui.padForSystemBars
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -31,6 +38,16 @@ class AssistActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var input: EditText
     private lateinit var orb: ChintuView
+    private var visible = false
+    private var spoke = false
+    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        contentResolver.query(uri, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null)?.use {
+            if (!it.moveToFirst()) return@use
+            val number = it.getString(1) ?: return@use
+            say(Contacts(this).chosen(Person(it.getString(0) ?: number, number)))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,11 +62,19 @@ class AssistActivity : AppCompatActivity() {
         status = findViewById(R.id.status)
         input = findViewById(R.id.input)
         findViewById<View>(R.id.mic).setOnClickListener { listen() }
-        findViewById<View>(R.id.go).setOnClickListener { run(input.text.toString()) }
+        findViewById<View>(R.id.pick).setOnClickListener {
+            try {
+                picker.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
+            } catch (e: ActivityNotFoundException) {
+                trouble("No contacts app to pick from. Say the number instead.")
+            }
+        }
+        findViewById<View>(R.id.go).setOnClickListener { typed() }
         input.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_GO) run(input.text.toString())
+            if (actionId == EditorInfo.IME_ACTION_GO) typed()
             actionId == EditorInfo.IME_ACTION_GO
         }
+        if (Settings(this).provider == Provider.LOCAL) LocalModel.warm(this)
         if (savedInstanceState == null && startsListening(intent)) listen()
     }
 
@@ -62,8 +87,16 @@ class AssistActivity : AppCompatActivity() {
         intent.action == Intent.ACTION_ASSIST || intent.action == Intent.ACTION_VOICE_COMMAND ||
             intent.action == ACTION_LISTEN
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        WakeService.pause(this)
+    }
+
     override fun onStop() {
+        visible = false
         recognizer?.cancel()
+        WakeService.sync(this)
         super.onStop()
     }
 
@@ -95,7 +128,8 @@ class AssistActivity : AppCompatActivity() {
             it.startListening(
                 Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"),
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Settings(this).speechLanguage)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true),
             )
         }
         status.text = "Listening…"
@@ -108,6 +142,7 @@ class AssistActivity : AppCompatActivity() {
             if (heard.isNullOrBlank()) trouble("I didn't catch that.")
             else {
                 input.setText(heard)
+                spoke = true
                 run(heard)
             }
         }
@@ -127,13 +162,29 @@ class AssistActivity : AppCompatActivity() {
         override fun onRmsChanged(rmsdB: Float) = orb.hear(rmsdB)
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() = think()
-        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) {
+            // Show the words as they are heard, so a mishearing is visible at once.
+            val heard = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            if (!heard.isNullOrBlank()) input.setText(heard)
+        }
         override fun onEvent(eventType: Int, params: Bundle?) {}
+    }
+
+    private fun typed() {
+        spoke = false
+        run(input.text.toString())
     }
 
     private fun run(text: String) {
         if (text.isBlank()) return
         val parsed = CommandParser.parse(text)
+        // While a question is waiting, plain words are the answer to it.
+        if (parsed is Command.Unknown) {
+            Contacts(this).answer(parsed.text)?.let {
+                say(it)
+                return
+            }
+        }
         if (parsed !is Command.Unknown) {
             finishCommand(parsed)
             return
@@ -167,7 +218,11 @@ class AssistActivity : AppCompatActivity() {
     private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
         orb.mood = mood
         status.text = text
-        Speaker.speak(this, text)
+        val asking = Contacts.pending() != null
+        findViewById<View>(R.id.pick).visibility = if (asking) View.VISIBLE else View.GONE
+        // Asked out loud, so listen for the answer once the question has been spoken.
+        val next = if (asking && spoke) ({ if (visible) listen() }) else null
+        if (text.isNotEmpty()) Speaker.speak(this, text, done = next)
     }
 
     companion object {

@@ -34,6 +34,8 @@
 <LinearLayout style="@style/Panel" android:layout_marginTop="20dp">
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Draft replies for me to approve" />
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/auto_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to ticked contacts" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/everyone_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Auto-reply to everyone, not only ticked" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/groups_switch" android:layout_marginTop="4dp" android:minHeight="52dp" android:textSize="16sp" android:text="Include group chats" />
     <TextView style="@style/T.Caption" android:id="@+id/sent_note" android:text="" android:layout_marginTop="12dp"/>
 </LinearLayout>
 <TextView style="@style/T.Section" android:text="Who may get an auto-reply" />
@@ -83,6 +85,23 @@
 <LinearLayout style="@style/Panel">
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/run_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Stay running" />
     <TextView style="@style/T.Caption" android:text="Keeps a permanent notification so the phone does not stop Chintu." />
+</LinearLayout>
+<TextView style="@style/T.Section" android:text="Voice and microphone" />
+<LinearLayout style="@style/Panel">
+    <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/wake_switch" android:minHeight="52dp" android:textSize="16sp" android:text="Wake on &quot;Hey Chintu&quot;" />
+    <TextView style="@style/T.Caption" android:text="Keeps the microphone open, so it uses more battery and Android shows the mic dot. The sound is checked on this phone and never saved." android:layout_marginBottom="12dp" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/speech_language" style="@style/B.Tonal" android:layout_marginTop="0dp" android:text="I speak" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/voice_pick" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Chintu\'s voice" />
+    <TextView style="@style/T.Caption" android:text="Speed" android:layout_marginTop="12dp" />
+    <com.google.android.material.slider.Slider android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/voice_speed" android:valueFrom="0.6" android:valueTo="1.6" android:stepSize="0.1" />
+    <TextView style="@style/T.Caption" android:text="Pitch" />
+    <com.google.android.material.slider.Slider android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/voice_pitch" android:valueFrom="0.6" android:valueTo="1.6" android:stepSize="0.1" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/voice_test" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Hear it" />
+</LinearLayout>
+<TextView style="@style/T.Section" android:text="Music" />
+<LinearLayout style="@style/Panel">
+    <TextView style="@style/T.Caption" android:text="The app that opens when you say play." />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/music_app" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Choose music app" />
 </LinearLayout>
 <TextView style="@style/T.Section" android:text="Activity" />
 <LinearLayout style="@style/Panel">

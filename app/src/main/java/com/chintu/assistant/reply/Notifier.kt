@@ -56,6 +56,19 @@ object Notifier {
         post(context, id(conversation), notification)
     }
 
+    /** Heard "Hey Chintu" but may not open over other apps: one tap starts listening. */
+    fun wake(context: Context, listen: PendingIntent) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_SENT)
+            .setSmallIcon(R.drawable.ic_chintu)
+            .setContentTitle("Yes?")
+            .setContentText("Tap to speak")
+            .setContentIntent(listen)
+            .setTimeoutAfter(10_000)
+            .setAutoCancel(true)
+            .build()
+        post(context, id("wake"), notification)
+    }
+
     fun info(context: Context, conversation: String, title: String, text: String) {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL_SENT)
