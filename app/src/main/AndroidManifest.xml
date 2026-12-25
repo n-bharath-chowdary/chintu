@@ -90,6 +90,8 @@
         <receiver android:name=".calls.CallActionReceiver" android:exported="false"/>
 
         <!-- What Android asks of a phone app: a number pad and a call screen. -->
+        <activity android:name=".ui.PeopleActivity" android:exported="false"/>
+
         <activity android:name=".calls.DialActivity" android:exported="true" android:label="Chintu phone">
             <intent-filter>
                 <action android:name="android.intent.action.DIAL"/>

@@ -107,13 +107,16 @@ class Contacts(private val context: Context) {
         return when (then) {
             Then.NOTHING -> ""
             Then.CALL -> call(person)
-            Then.SMS -> open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${person.number}")), "Opening ${person.name}'s chat")
+            Then.SMS -> open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${person.number}")), opening(person))
             Then.WHATSAPP -> open(
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$international")).setPackage("com.whatsapp"),
-                "Opening ${person.name}'s chat",
+                opening(person),
             )
         }
     }
+
+    private fun opening(person: Person) =
+        "Opening ${person.name}'s chat" + PeopleBook(context).brief(person.name)?.let { ". You noted: $it" }.orEmpty()
 
     private fun call(person: Person): String {
         val uri = Uri.fromParts("tel", person.number, null)

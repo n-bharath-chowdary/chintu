@@ -6,6 +6,7 @@ import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat.MessagingStyle
+import com.chintu.assistant.assist.PeopleBook
 import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Channel
 import com.chintu.assistant.core.Contact
@@ -60,9 +61,14 @@ class ReplyListenerService : NotificationListenerService() {
         fun fromMe(m: MessagingStyle.Message) = m.person == null || m.person?.name?.toString() == me
         val text = last.text?.toString().orEmpty().trim()
 
-        if (fromMe(last) || PendingReplies.isOurEcho(conversation, text)) {
+        val echo = PendingReplies.isOurEcho(conversation, text)
+        if (fromMe(last) || echo) {
             // You (or Chintu) have replied, so any waiting draft is out of date.
-            if (PendingReplies.remove(conversation) != null) Notifier.cancel(this, conversation)
+            PendingReplies.remove(conversation)?.let {
+                Notifier.cancel(this, conversation)
+                // Typed in the messaging app itself; what Chintu sent is already noted.
+                if (!echo) PeopleBook(this).said(it.contact.name, "me", text)
+            }
             return
         }
         val name = last.person?.name?.toString()?.trim()
@@ -80,6 +86,8 @@ class ReplyListenerService : NotificationListenerService() {
             settings.log("Skipped $name: looks like a code, password or account number. Nothing was sent out.")
             return
         }
+        val book = PeopleBook(this)
+        book.said(name, "them", text)
         val handle = ReplyHandle.from(notification)
         if (handle == null) {
             settings.log("${channel.label} gave no reply button for $name.")
@@ -88,7 +96,7 @@ class ReplyListenerService : NotificationListenerService() {
 
         // Nothing is sent from here. You are shown the message; it goes out only when you say or tap so.
         PendingReplies.put(conversation, Pending(contact, handle, signature, text, now))
-        Notifier.message(this, conversation, contact, text)
+        Notifier.message(this, conversation, contact, text, noted = book.brief(name))
         if (settings.suggestReplies) {
             val history = style.messages.map { ChatLine(fromMe(it), it.text?.toString().orEmpty()) }
             worker.execute { suggest(conversation, signature, history) }
@@ -107,7 +115,7 @@ class ReplyListenerService : NotificationListenerService() {
         }
         val pending = PendingReplies.get(conversation)?.takeIf { it.signature == signature } ?: return
         PendingReplies.put(conversation, pending.copy(draft = reply))
-        Notifier.message(this, conversation, pending.contact, pending.text, reply)
+        Notifier.message(this, conversation, pending.contact, pending.text, reply, PeopleBook(this).brief(pending.contact.name))
     }
 
     private companion object {

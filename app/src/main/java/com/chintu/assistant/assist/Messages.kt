@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
+import com.chintu.assistant.core.People
 import com.chintu.assistant.core.ReplyText
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.reply.Notifier
@@ -20,15 +21,17 @@ class Messages(private val context: Context) {
         var found = PendingReplies.newestFirst()
         if (conversation != null) found = found.filter { it.first == conversation }
         if (from != null) {
-            val name = ReplyText.match(from, found.map { it.second.contact.name })?.first
+            val name = ReplyText.match(aliased(from), found.map { it.second.contact.name })?.first
             found = found.filter { it.second.contact.name == name }
         }
         val chosen = found.take(if (all) 3 else 1)
-        val newest = chosen.firstOrNull() ?: return "No new messages" + (from?.let { " from $it" } ?: "") + "."
+        val newest = chosen.firstOrNull()
+            ?: return from?.let { PeopleBook(context).lastHeard(it) ?: "No new messages from $it." } ?: "No new messages."
         lastRead = newest.first
         listenNext = true
         val words = chosen.reversed().joinToString(" ") { "${it.second.contact.name} says: ${it.second.text}." }
-        return "$words Say reply to answer."
+        val noted = PeopleBook(context).brief(newest.second.contact.name)?.let { " You noted: $it." }.orEmpty()
+        return "$words$noted Say reply to answer."
     }
 
     fun reply(text: String? = null, to: String? = null, conversation: String? = null): String {
@@ -36,7 +39,7 @@ class Messages(private val context: Context) {
         var words = text
         val target = when {
             conversation != null -> all.firstOrNull { it.first == conversation }
-            to != null -> ReplyText.match(to, all.map { it.second.contact.name })?.let { (name, rest) ->
+            to != null -> ReplyText.match(aliased(to), all.map { it.second.contact.name })?.let { (name, rest) ->
                 words = listOfNotNull(rest, text).joinToString(" ").ifEmpty { null }
                 all.firstOrNull { it.second.contact.name == name }
             }
@@ -71,6 +74,13 @@ class Messages(private val context: Context) {
         return confirm(now.conversation, name, said)
     }
 
+    /** "mom" or "my boss tomorrow" with the contact's saved name in place of what you call them. */
+    private fun aliased(said: String): String {
+        val words = said.trim().removePrefix("my ").split(' ')
+        val name = Settings(context).aliases[People.key(words[0])] ?: return said
+        return (listOf(name) + words.drop(1)).joinToString(" ")
+    }
+
     private fun confirm(conversation: String, name: String, said: String): String {
         val draft = ReplyText.tidy(said)
         waiting = Waiting(conversation, draft)
@@ -84,6 +94,7 @@ class Messages(private val context: Context) {
         return try {
             pending.handle.send(context, text)
             PendingReplies.rememberSent(conversation, text)
+            PeopleBook(context).said(pending.contact.name, "me", text)
             PendingReplies.remove(conversation)
             Notifier.cancel(context, conversation)
             Settings(context).log("Sent your reply to ${pending.contact.name} (${pending.contact.channel.label}).")

@@ -45,6 +45,9 @@ class CommandExecutor(private val context: Context) {
         is Command.Forget -> forget(command.what)
         Command.Recall -> Settings(context).notes.let { if (it.isEmpty()) "Nothing yet." else it.joinToString(". ") }
         is Command.TakeNote -> takeNote(command.text)
+        is Command.About -> PeopleBook(context).about(command.who) ?: "I have nothing on ${command.who} yet."
+        is Command.PersonNote -> PeopleBook(context).note(command.who, command.text)?.let { "Noted about $it." }
+            ?: "I didn't keep that. Check Remember people on the People screen."
         Command.AnswerCall -> answerCall()
         is Command.Unsupported -> command.reason
         is Command.Unknown -> error("Unknown commands are resolved before execution")
@@ -63,6 +66,7 @@ class CommandExecutor(private val context: Context) {
     private fun takeNote(text: String): String {
         val settings = Settings(context)
         settings.notes = settings.notes + text
+        PeopleBook(context).remember(text)
         val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         return start(Intent.createChooser(share, "Save the note in"), "Noted. Pick your notes app.", "Noted. I kept it here.")
     }
@@ -100,7 +104,7 @@ class CommandExecutor(private val context: Context) {
             // "Lakshmi is my mom" also answers a waiting "who is mom?", and then makes that call.
             is Fact.Alias -> Contacts.pending()?.takeIf { it.alias == People.key(fact.alias) }
                 ?.let { Contacts(context).answer(fact.target) } ?: Contacts(context).learn(fact.alias, fact.target)
-            is Fact.Note -> "I'll remember that."
+            is Fact.Note -> PeopleBook(context).remember(said)?.let { "I'll remember that about $it." } ?: "I'll remember that."
         }
         settings.notes = settings.notes - said + said
         return reply
@@ -113,11 +117,13 @@ class CommandExecutor(private val context: Context) {
             settings.aliases = emptyMap()
             settings.numbers = emptyMap()
             settings.musicApp = ""
+            PeopleBook(context).clear()
             return "Forgotten."
         }
         val kept = settings.notes.filterNot { what.lowercase() in it.lowercase() }
         val gone = settings.aliases.filter { People.key(what) == it.key || what.equals(it.value, true) }.keys
-        if (kept.size == settings.notes.size && gone.isEmpty()) return "I had nothing about $what."
+        val page = PeopleBook(context).forget(what)
+        if (kept.size == settings.notes.size && gone.isEmpty() && !page) return "I had nothing about $what."
         settings.notes = kept
         settings.aliases = settings.aliases - gone
         settings.numbers = settings.numbers - gone

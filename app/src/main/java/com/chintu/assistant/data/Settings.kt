@@ -51,6 +51,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("transcribe_calls", false)
         set(value) = prefs.edit().putBoolean("transcribe_calls", value).apply()
 
+    /** Keep a page on each person: your notes about them and their messages. */
+    var rememberPeople: Boolean
+        get() = prefs.getBoolean("remember_people", true)
+        set(value) = prefs.edit().putBoolean("remember_people", value).apply()
+
     /** Things you asked Chintu to remember, newest last. */
     var notes: List<String>
         get() = lines("notes")

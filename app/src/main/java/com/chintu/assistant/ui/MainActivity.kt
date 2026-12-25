@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity() {
         click(R.id.orb) { startActivity(Intent(this, AssistActivity::class.java)) }
         click(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
         click(R.id.calls) { startActivity(Intent(this, CallsActivity::class.java)) }
+        click(R.id.people) { startActivity(Intent(this, PeopleActivity::class.java)) }
         setUpNavigation(savedInstanceState?.getInt(TAB) ?: R.id.nav_home)
         setUpModel()
         setUpReplies()

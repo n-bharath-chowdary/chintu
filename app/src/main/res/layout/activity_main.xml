@@ -26,6 +26,10 @@
     <TextView style="@style/T.Caption" android:id="@+id/calls_sub" android:text="Screen and announce" android:layout_marginTop="4dp"/>
 </LinearLayout>
 </LinearLayout>
+<LinearLayout style="@style/Panel" android:id="@+id/people" android:clickable="true" android:focusable="true">
+    <TextView style="@style/T.Title" android:text="People" />
+    <TextView style="@style/T.Caption" android:text="What Chintu remembers about each person" android:layout_marginTop="4dp"/>
+</LinearLayout>
 </LinearLayout>
 </ScrollView>
 <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/page_replies" android:clipToPadding="false" android:paddingBottom="104dp" android:scrollbars="none" android:visibility="gone">

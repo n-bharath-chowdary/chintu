@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Base64
+import com.chintu.assistant.assist.PeopleBook
 import com.chintu.assistant.core.Provider
 import com.chintu.assistant.core.Transcription
 import com.chintu.assistant.data.SecretStore
@@ -20,12 +21,12 @@ object CallTranscriber {
     private const val FOLDER = "Documents/Chintu calls"
     private const val MAX_BYTES = 14 * 1024 * 1024 // Gemini's limit for audio sent inside the request is 20 MB.
 
-    fun start(context: Context, recording: Uri, name: String) {
+    fun start(context: Context, recording: Uri, name: String, person: String) {
         val app = context.applicationContext
         if (!Settings(app).transcribeCalls) return
         thread {
             val problem = try {
-                write(app, recording, name)
+                write(app, recording, name, person)
             } catch (e: IOException) {
                 "Couldn't reach Gemini. The recording is saved."
             } catch (e: IllegalStateException) {
@@ -39,7 +40,7 @@ object CallTranscriber {
     }
 
     /** Null when the text file was written, otherwise why not. */
-    private fun write(context: Context, recording: Uri, name: String): String? {
+    private fun write(context: Context, recording: Uri, name: String, person: String): String? {
         val settings = Settings(context)
         val key = SecretStore(context).get(Provider.GEMINI.name) ?: return "Add a Gemini API key in Chintu's Setup."
         val audio = context.contentResolver.openInputStream(recording)?.use { it.readBytes() }
@@ -75,6 +76,8 @@ object CallTranscriber {
             ?: return "The phone wouldn't create the text file."
         context.contentResolver.openOutputStream(file)?.use { it.write(words.toByteArray()) }
             ?: return "The phone wouldn't write the text file."
+        val book = PeopleBook(context)
+        if (person != "Hidden number") words.lines().filter { it.isNotBlank() }.forEach { book.said(person, "call", it) }
         Notifier.transcript(context, name, words)
         return null
     }

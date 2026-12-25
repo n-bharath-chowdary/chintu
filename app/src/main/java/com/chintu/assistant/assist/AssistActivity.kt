@@ -196,7 +196,10 @@ class AssistActivity : AppCompatActivity() {
             say(it)
             return
         }
-        val parsed = CommandParser.parse(text)
+        var parsed = CommandParser.parse(text)
+        // "tell me about black holes" is a question for the model, not about a person.
+        val asked = parsed
+        if (asked is Command.About && PeopleBook(this).find(asked.who) == null) parsed = Command.Unknown(text)
         // While a question is waiting, plain words are the answer to it.
         if (parsed is Command.Unknown) {
             Contacts(this).answer(parsed.text)?.let {

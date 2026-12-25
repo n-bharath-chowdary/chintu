@@ -9,7 +9,7 @@ object CommandParser {
     private val genericMusic = setOf("music", "some music", "a song", "songs", "something", "some songs", "my music")
 
     private val read = Regex("^read(?: out)?(?: (?:it|that|this|(?:(?:the|my|that) )?(?:(?:last|new|latest|unread) )?(messages?|msgs?|one)))?(?: out)?(?: to me)?(?: from (.+))?$")
-    private val readOf = Regex("^read (.+?)'s (?:message|msg)$")
+    private val readOf = Regex("^read (?:my )?(.+?)'s (?:messages?|msg|chats?)$")
     private val whatSaid = Regex("^what did (.+?) (?:say|send|text|message)(?: me)?$")
     private val whatIsIt = Regex("^(?:what does it say|what(?:'s| is) the (?:message|msg))$")
     private val replyTo = Regex("^(?:reply|respond)(?: back)? to (?!(?:him|her|them|it|that)\\b)(.+?)(?:[\\s,:]+(?:saying|say|that) (.+))?$", RegexOption.IGNORE_CASE)
@@ -33,6 +33,9 @@ object CommandParser {
         reply.matchEntire(said)?.let { return Command.ReplyMessage(it.groupValues[1].ifEmpty { null }) }
         return tell.matchEntire(said)?.let { Command.ReplyMessage(it.groupValues[1]) }
     }
+
+    private val personNote = Regex("^(?:remember|note(?: down)?|(?:take|make|add) a note)(?: this)? (?:about|for|on) (.+?)(?:\\s*[:,]\\s*| that )(.+)$", RegexOption.IGNORE_CASE)
+    private val about = Regex("^(?:what do (?:you|we) (?:know|remember) about|what did i (?:say|tell you) about|tell me about|(?:show|open|read) (?:the |my )?notes? (?:on|about|for)) (.+)$", RegexOption.IGNORE_CASE)
 
     private val remember = Regex("^remember\\s+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
     private val note = Regex("^(?:(?:take|write|make|add)\\s+(?:a\\s+)?notes?|note(?:\\s+down)?)[\\s,:]+(?:that\\s+)?(.+)$", RegexOption.IGNORE_CASE)
@@ -101,6 +104,8 @@ object CommandParser {
                 return Command.Control(MediaControl.PREVIOUS)
         }
 
+        personNote.matchEntire(text)?.let { return Command.PersonNote(it.groupValues[1], it.groupValues[2]) }
+        about.matchEntire(text)?.let { return Command.About(it.groupValues[1]) }
         note.matchEntire(text)?.let { return Command.TakeNote(it.groupValues[1]) }
         if (answer.matches(lower)) return Command.AnswerCall
         remember.matchEntire(text)?.let { return Command.Remember(it.groupValues[1]) }

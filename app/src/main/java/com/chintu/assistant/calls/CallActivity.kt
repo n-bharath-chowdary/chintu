@@ -1,5 +1,6 @@
 package com.chintu.assistant.calls
 
+import android.app.KeyguardManager
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -18,6 +19,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import com.chintu.assistant.R
+import com.chintu.assistant.assist.PeopleBook
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.ui.padForSystemBars
 import com.google.android.material.button.MaterialButton
@@ -130,6 +132,13 @@ class CallActivity : AppCompatActivity() {
         val who = Calls.who(this, call)
         findViewById<TextView>(R.id.who).text = who
         findViewById<TextView>(R.id.initial).text = initial(who)
+        // What you noted about them. Not on a locked phone, where anyone nearby could read it.
+        findViewById<TextView>(R.id.memory).apply {
+            val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            val noted = if (locked) null else PeopleBook(this@CallActivity).brief(who)
+            text = noted?.let { "You noted: $it" }.orEmpty()
+            visibility = if (noted == null) View.GONE else View.VISIBLE
+        }
         findViewById<TextView>(R.id.state).text = when (state) {
             Call.STATE_RINGING -> "Incoming call"
             Call.STATE_DIALING, Call.STATE_CONNECTING -> "Calling"

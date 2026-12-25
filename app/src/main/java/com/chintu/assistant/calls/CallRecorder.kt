@@ -28,6 +28,7 @@ object CallRecorder {
     private var file: ParcelFileDescriptor? = null
     private var saved: Uri? = null
     private var title = ""
+    private var person = ""
 
     val recording get() = recorder != null
 
@@ -76,6 +77,7 @@ object CallRecorder {
         recorder = next
         saved = uri
         title = "$name $time"
+        person = who
         return null
     }
 
@@ -98,7 +100,7 @@ object CallRecorder {
         if (uri == null) return
         val result = if (complete && heard) {
             context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
-            CallTranscriber.start(context, uri, title)
+            CallTranscriber.start(context, uri, title, person)
             if (Settings(context).transcribeCalls) "Recording saved in $FOLDER."
             else "Recording saved in $FOLDER. To get it in words, turn on Write the call down on the Calls screen."
         } else {

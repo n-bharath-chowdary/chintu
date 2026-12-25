@@ -43,7 +43,11 @@ object Notifier {
     }
 
     /** A new chat message, on screen. [suggestion] is a reply you may send with a tap. */
-    fun message(context: Context, conversation: String, contact: Contact, incoming: String, suggestion: String? = null) {
+    fun message(
+        context: Context, conversation: String, contact: Contact, incoming: String,
+        suggestion: String? = null, noted: String? = null,
+    ) {
+        val shown = incoming + noted?.let { "\nYou noted: $it" }.orEmpty()
         val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_chintu)
             .setContentTitle("${contact.name} (${contact.channel.label})")
@@ -55,10 +59,10 @@ object Notifier {
             .setContentIntent(talk(context, conversation, AssistActivity.ACTION_READ))
             .setOnlyAlertOnce(suggestion != null)
         if (suggestion != null) {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$incoming\n\nSuggested: $suggestion"))
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$shown\n\nSuggested: $suggestion"))
                 .addAction(0, "Send suggestion", action(context, conversation, ReplyActionReceiver.SEND, false))
         } else {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText(incoming))
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(shown))
         }
         builder.addAction(0, "Read it", talk(context, conversation, AssistActivity.ACTION_READ))
             .addAction(0, "Reply", talk(context, conversation, AssistActivity.ACTION_REPLY))

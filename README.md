@@ -169,6 +169,21 @@ Chintu never sends a chat message by itself. A new message appears as a notifica
 Chintu reads your words back and sends only when you say **send**. **Also suggest a reply** (off by
 default) adds a suggestion you can send with a tap; the on-phone model is small, so read it first.
 
+## People
+
+Chintu keeps a page on each person: what you tell it about them, messages that arrive from them while
+it is running, your replies, and call transcripts if those are on. It cannot read older chats. Codes,
+passwords and account numbers are not kept. Pages stay in the app and are not sent to any model.
+
+- "note about mom: she likes jasmine", or "remember Ravi owes me 500"
+- "what do you know about mom", "what did Ravi say", "forget mom"
+
+Your notes come back on the message notification, when a message is read, when you open the chat and on
+the call screen. **People** lists the pages, can forget one, and can copy them to
+`Documents/Chintu people` as Markdown for Obsidian. Copies there can be read by other apps with file
+access, and forgetting someone in Chintu does not delete them. Notes stay off the call screen while the
+phone is locked.
+
 ## Commands
 
 `open <app>` · `play music` · `play <song or artist>` · `play <song> on spotify` / `youtube music` / `youtube` ·

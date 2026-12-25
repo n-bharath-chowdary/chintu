@@ -19,6 +19,9 @@ sealed interface Command {
     data class Remember(val fact: String) : Command
     data class Forget(val what: String) : Command
     data object Recall : Command
+    /** "What do you know about mom". */
+    data class About(val who: String) : Command
+    data class PersonNote(val who: String, val text: String) : Command
     data class TakeNote(val text: String) : Command
     /** Picks up the ringing call. Android lets no app like this one talk to the caller or record them. */
     data object AnswerCall : Command
