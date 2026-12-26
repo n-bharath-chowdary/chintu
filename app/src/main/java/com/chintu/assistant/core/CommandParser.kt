@@ -86,15 +86,41 @@ object CommandParser {
     }
 
     // Just calling Chintu, with nothing asked yet.
-    private val greeting = Regex("^(?:(?:hi|hello|hey)(?: there)?(?: chintu)?(?: wake up)?|chintu(?: wake up)?|wake up(?: chintu)?)$", RegexOption.IGNORE_CASE)
-    const val GREETING = "Hi, how can I help you today?"
+    private val greeting = Regex(
+        "^(?:(?:hi|hello|hey|namaste|namaskara|namaskaram|vanakkam)(?: there)?(?: chintu)?(?: wake up)?|chintu(?: wake up)?|wake up(?: chintu)?)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private const val FOREVER = "(?: only)?(?: from now(?: on)?)?"
+    private val myLanguage = Regex(
+        "^(?:(?:talk|speak|reply|answer|chat|respond)(?: (?:to|with))?(?: me)?(?: only)?(?: in)?|i (?:speak|talk in)) (${Language.NAMES})$FOREVER$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val replyIn = Regex(
+        "^(?:reply|respond|talk|speak|chat|message|text) (?:to|with) (.+?) (?:only )?in (${Language.NAMES})$FOREVER$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val speaks = Regex(
+        "^(?:remember (?:that )?)?(?!(?:who|what|which|do|does|nobody|everyone)\\b)(.+?) (?:speaks|talks in|talks|chats in|texts in|writes in) (${Language.NAMES})$FOREVER$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val myName = Regex("^(?:my name is|my name's) (.+)$", RegexOption.IGNORE_CASE)
+
+    private fun language(text: String): Command? {
+        myLanguage.matchEntire(text)?.let { return Command.SetLanguage(null, Language.named(it.groupValues[1])!!) }
+        val found = replyIn.matchEntire(text) ?: speaks.matchEntire(text) ?: return null
+        val who = found.groupValues[1].trim()
+        return Command.SetLanguage(who.takeUnless { it.lowercase() == "me" }, Language.named(found.groupValues[2])!!)
+    }
 
     fun parse(input: String): Command {
         val raw = input.trim().trimEnd('.', '!', '?').trim()
         val text = raw.replaceFirst(leading, "").replace(trailing, "").trim()
         val lower = text.lowercase()
 
-        if (greeting.matches(raw.replace(",", ""))) return Command.Say(GREETING)
+        if (greeting.matches(raw.replace(",", ""))) return Command.Greet
+        language(text)?.let { return it }
+        myName.matchEntire(text)?.let { m -> Greeting.name(m.groupValues[1])?.let { return Command.MyName(it) } }
 
         replyCommand(input.trim().replaceFirst(leading, "").trim())?.let { return it }
 

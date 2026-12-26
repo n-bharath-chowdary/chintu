@@ -25,14 +25,14 @@ import kotlin.concurrent.thread
  * accepts an update signed with the same key. A Play Store build must leave this out: Play updates apps itself.
  */
 object Updater {
-    private const val EVERY_MS = 3 * 60 * 60_000L
+    private const val EVERY_MS = 30 * 60_000L
     @Volatile private var busy = false
     private var shown = 0
 
     private fun installed(context: Context): Int =
         context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
 
-    /** Checks at most every few hours. A newer build is announced once, and offered when [activity] is on screen. */
+    /** Checks at most every half hour. A newer build is announced once, and offered when [activity] is on screen. */
     fun check(activity: Activity) {
         val app = activity.applicationContext
         val settings = Settings(app)

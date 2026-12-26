@@ -76,7 +76,7 @@ With the on-phone model chosen, nothing ever switches to a hosted one.
 
 ### Updates
 
-When you open Chintu it asks GitHub whether there is a newer build, at most every few hours. If there is, you get
+When you open Chintu it asks GitHub whether there is a newer build, at most every half hour. If there is, you get
 a notification and an **Update** button. The first time, Android asks you to let Chintu install apps. It installs
 only an update signed with the same key, and your settings and memory stay. GitHub sees your IP address, as with
 any download. Nothing about you is sent.
@@ -91,6 +91,24 @@ A new message appears as a notification with **Read it**, **Reply** and **Type**
 Chintu reads your words back and sends only when you say **send**. When a message is read, reply buttons
 appear under it and **a tap sends at once**. **Also suggest a reply** (off by default) puts a suggestion on the
 alert. A message that arrives while the phone is locked shows only who wrote. Group chats are ignored.
+
+### Your name and language
+
+Say **hi Chintu** and it asks your name once, then greets you by it. "My name is …" changes it.
+
+Chintu replies in Hindi, Telugu, Kannada, Tamil, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Urdu, Odia,
+Assamese and several world languages, **written in English letters**:
+
+- "talk to me in Kannada", or **Setup → Chintu replies in**, for its answers to you.
+- "reply to Ravi in Telugu", "mom speaks Hindi" for one person. It is kept on their page.
+- Otherwise a drafted reply follows the message. Hindi, Telugu, Kannada, Tamil and a few others are recognised
+  from common words or their script, by fixed rules.
+
+The answers come from the model, so how good they are differs by language; the on-phone model has not been
+checked for this. Command words ("open", "send", "cancel") are still English, and so are most of Chintu's own
+short lines. A language is read in its own voice only if your phone has one installed.
+
+**Feedback:** **Setup → Send feedback** opens a GitHub issue in your browser.
 
 ### Gmail
 
@@ -155,7 +173,7 @@ you saved a key for both. So with both keys saved, expect either company to rece
 
 | When | What is sent |
 | --- | --- |
-| A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default) | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions |
+| A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default) | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions (which name the language to reply in) |
 | A message is read to you and your model is **Groq or Gemini**, with **Also suggest a reply** on | That one message (cut at 500 characters), plus fixed instructions, to make the reply buttons. With the on-phone model nothing is sent |
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |

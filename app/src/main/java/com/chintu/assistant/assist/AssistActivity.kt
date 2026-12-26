@@ -18,6 +18,7 @@ import com.chintu.assistant.R
 import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
+import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.data.Settings
@@ -67,6 +68,7 @@ class AssistActivity : AppCompatActivity() {
         orb.setOnClickListener { listen() }
         findViewById<View>(R.id.root).startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.rise_in))
         status = findViewById(R.id.status)
+        Settings(this).userName.let { if (it.isNotEmpty()) status.text = "Hi $it" }
         input = findViewById(R.id.input)
         findViewById<View>(R.id.mic).setOnClickListener { listen() }
         findViewById<View>(R.id.pick).setOnClickListener {
@@ -232,6 +234,10 @@ class AssistActivity : AppCompatActivity() {
         if (asked is Command.About && PeopleBook(this).find(asked.who) == null) parsed = Command.Unknown(text)
         // While a question is waiting, plain words are the answer to it.
         if (parsed is Command.Unknown) {
+            CommandExecutor(this).nameAnswer(parsed.text)?.let {
+                say(it)
+                return
+            }
             Contacts(this).answer(parsed.text)?.let {
                 say(it)
                 return
@@ -242,11 +248,15 @@ class AssistActivity : AppCompatActivity() {
             return
         }
         think()
+        val language = Settings(this).replyLanguage ?: Language.detect(parsed.text)
         worker.execute {
             try {
                 val command = LlmProtocol.parseCommand(
-                    LlmClient(this)
-                    .complete(LlmProtocol.commandPrompt(LocalDateTime.now()), parsed.text, LlmProtocol.COMMAND_TOKENS),
+                    LlmClient(this).complete(
+                        LlmProtocol.commandPrompt(LocalDateTime.now(), language),
+                        parsed.text,
+                        LlmProtocol.commandTokens(language),
+                    ),
                 )
                 runOnUiThread { if (!isFinishing && !isDestroyed) finishCommand(command) }
             } catch (e: LlmException) {
@@ -255,7 +265,11 @@ class AssistActivity : AppCompatActivity() {
         }
     }
 
-    private fun finishCommand(command: Command) = say(CommandExecutor(this).execute(command))
+    private fun finishCommand(command: Command) {
+        val executor = CommandExecutor(this)
+        val resolved = if (command == Command.Greet) executor.greet() else command
+        say(executor.execute(resolved), spoken = (resolved as? Command.Say)?.spoken)
+    }
 
     private fun think() {
         status.text = "Thinking…"
@@ -267,7 +281,7 @@ class AssistActivity : AppCompatActivity() {
         status.text = text
     }
 
-    private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
+    private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY, spoken: String? = null) {
         orb.mood = mood
         status.text = text
         val asking = Contacts.pending() != null
@@ -277,7 +291,7 @@ class AssistActivity : AppCompatActivity() {
         val replying = Messages.takeListen()
         val question = asking || replying || text.trimEnd().endsWith("?")
         val next = if (question && spoke) ({ if (visible) listen() }) else null
-        if (text.isNotEmpty()) Speaker.speak(this, text, done = next)
+        if (text.isNotEmpty()) Speaker.speak(this, text, native = spoken, done = next)
     }
 
     /** Replies under the read-out message. Tapping one sends it. */
@@ -290,12 +304,13 @@ class AssistActivity : AppCompatActivity() {
         val settings = Settings(this)
         // A hosted model means the message leaves the phone, so that needs the switch.
         if (settings.provider != Provider.LOCAL && !settings.suggestReplies) return
+        val language = PeopleBook(this).replyLanguage(message.contact.name, message.text)
         // Its own thread: a slow model must not hold up your next command.
         thread {
             val ideas = try {
                 LlmProtocol.suggestions(
                     LlmClient(this).complete(
-                        LlmProtocol.SUGGEST_PROMPT,
+                        LlmProtocol.suggestPrompt(language),
                         LlmProtocol.transcript(listOf(ChatLine(false, message.text))),
                         LlmProtocol.REPLY_TOKENS,
                     ),

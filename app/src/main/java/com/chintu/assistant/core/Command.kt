@@ -9,7 +9,13 @@ sealed interface Command {
     /** [query] null means "play something"; [app] null lets Android pick the player. */
     data class PlayMusic(val query: String?, val app: String? = null) : Command
     data class Control(val control: MediaControl) : Command
-    data class Say(val text: String) : Command
+    /** [spoken] is [text] in the language's own writing, for the voice. */
+    data class Say(val text: String, val spoken: String? = null) : Command
+    /** "Hi Chintu" with nothing asked yet. */
+    data object Greet : Command
+    /** [who] null means the language Chintu uses with you. */
+    data class SetLanguage(val who: String?, val language: Language) : Command
+    data class MyName(val name: String) : Command
     data class Agenda(val day: AgendaDay) : Command
     /** [start] is local time. The calendar app opens filled in; you save it there. */
     data class AddEvent(val title: String, val start: java.time.LocalDateTime, val minutes: Long) : Command

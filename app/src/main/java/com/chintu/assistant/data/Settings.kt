@@ -1,6 +1,7 @@
 package com.chintu.assistant.data
 
 import android.content.Context
+import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.Provider
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,6 +37,15 @@ class Settings(context: Context) {
     var newestBuild: Int
         get() = prefs.getInt("newest_build", 0)
         set(value) = prefs.edit().putInt("newest_build", value).apply()
+    /** What Chintu calls you; empty until you say. */
+    var userName: String
+        get() = prefs.getString("user_name", "")!!
+        set(value) = prefs.edit().putString("user_name", value).apply()
+
+    /** The language Chintu answers you in; null matches what it is given. */
+    var replyLanguage: Language?
+        get() = Language.entries.firstOrNull { it.name == prefs.getString("reply_language", null) }
+        set(value) = prefs.edit().putString("reply_language", value?.name).apply()
 
     /** What you speak to the microphone, as a language tag. */
     var speechLanguage: String
