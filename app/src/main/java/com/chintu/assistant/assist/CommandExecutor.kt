@@ -17,9 +17,12 @@ import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.Fact
 import com.chintu.assistant.core.Greeting
 import com.chintu.assistant.core.InstalledApp
+import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.MediaControl
 import com.chintu.assistant.core.People
+import com.chintu.assistant.core.Phrases
 import com.chintu.assistant.core.ReplyText
+import com.chintu.assistant.core.Talk
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.mail.MailActivity
 import java.time.ZoneId
@@ -27,12 +30,13 @@ import java.time.ZoneId
 /** Carries out a command from the foreground and returns what to say. */
 class CommandExecutor(private val context: Context) {
     /** Your greeting back, or the question that learns your name first. */
-    fun greet(): Command.Say {
+    fun greet(language: Language? = Settings(context).talkLanguage): Command.Say {
         val settings = Settings(context)
-        if (settings.userName.isNotEmpty()) return Greeting.hello(settings.userName, settings.replyLanguage)
+        if (settings.userName.isNotEmpty()) return Greeting.hello(settings.userName, language)
         Contacts.drop()
         askedName = System.currentTimeMillis()
-        return Command.Say(Greeting.ASK_NAME)
+        val asking = Phrases.of(Greeting.ASK_NAME, language)
+        return Command.Say(asking?.shown ?: Greeting.ASK_NAME, asking?.spoken)
     }
 
     /** The words after "What's your name?". Null when that wasn't asked or they aren't a name. */
@@ -46,7 +50,14 @@ class CommandExecutor(private val context: Context) {
         return "Oh, hi $name. How can I help you?"
     }
 
+    /** Greetings and small talk, answered in the language they were said in. */
+    fun chat(command: Command.SmallTalk): Command.Say {
+        val language = command.language ?: Settings(context).talkLanguage
+        return if (command.kind == Talk.HELLO) greet(language) else Phrases.smallTalk(command.kind, language)
+    }
+
     fun execute(command: Command): String = when (command) {
+        is Command.SmallTalk -> chat(command).text
         is Command.OpenApp -> open(command.name)
         is Command.PlayMusic -> play(command.query, command.app)
         is Command.Control -> control(command.control)
@@ -76,7 +87,7 @@ class CommandExecutor(private val context: Context) {
     }
 
     private fun speakIn(command: Command.SetLanguage): String {
-        Settings(context).replyLanguage = command.language
+        Settings(context).talkIn(command.language)
         return "Okay, I'll talk to you in ${command.language.label}."
     }
 
@@ -135,7 +146,7 @@ class CommandExecutor(private val context: Context) {
             settings.numbers = emptyMap()
             settings.musicApp = ""
             settings.userName = ""
-            settings.replyLanguage = null
+            settings.talkIn(Language.ENGLISH)
             PeopleBook(context).clear()
             return "Forgotten."
         }
@@ -144,7 +155,7 @@ class CommandExecutor(private val context: Context) {
             return "Forgotten."
         }
         if (what.equals("my language", ignoreCase = true)) {
-            settings.replyLanguage = null
+            settings.talkIn(Language.ENGLISH)
             return "Forgotten."
         }
         val kept = settings.notes.filterNot { what.lowercase() in it.lowercase() }

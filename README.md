@@ -100,14 +100,19 @@ Say **hi Chintu** and it asks your name once, then greets you by it. "My name is
 Chintu replies in Hindi, Telugu, Kannada, Tamil, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Urdu, Odia,
 Assamese and several world languages, **written in English letters**:
 
-- "talk to me in Kannada", or **Setup → Chintu replies in**, for its answers to you.
+- To **speak** another language, tap the language button on Chintu's panel. It changes what the microphone
+  listens for and what Chintu answers in. "talk to me in Kannada" does the same.
 - "reply to Ravi in Telugu", "mom speaks Hindi" for one person. It is kept on their page.
 - Otherwise a drafted reply follows the message. Hindi, Telugu, Kannada, Tamil and a few others are recognised
   from common words or their script, by fixed rules.
 
-The answers come from the model, so how good they are differs by language; the on-phone model has not been
-checked for this. Command words ("open", "send", "cancel") are still English, and so are most of Chintu's own
-short lines. A language is read in its own voice only if your phone has one installed.
+In **Kannada, Telugu, Hindi and Tamil**, greetings and "how are you", opening apps, calling, playing songs,
+reading messages, send and cancel, and most of Chintu's short lines work by fixed rules, shown in English
+letters and spoken from the language's own script. A contact saved in English letters may be asked about once.
+
+Other answers come from the model, so how good they are differs by language; the on-phone model has not been
+checked for this. A language is read in its own voice only if your phone has one installed (**Settings →
+Text-to-speech output → install voice data**).
 
 **Feedback:** **Setup → Send feedback** opens a GitHub issue in your browser.
 

@@ -22,6 +22,9 @@ object Greeting {
     }
 
     private val lead = Regex("^(?:(?:oh|um|uh)[\\s,]+)?(?:(?:my name is|my name's|i am|i'm|it is|it's|this is|call me)\\s+)?", RegexOption.IGNORE_CASE)
+    // "My name is" in Kannada, Telugu, Hindi and Tamil.
+    private val ownLead = Regex("^(?:ನನ್ನ ಹೆಸರು|నా పేరు|मेरा नाम|என் (?:பேர்|பெயர்))\\s+")
+    private val ownTail = Regex("\\s+(?:है|हैं)$")
     private val notAName = setOf(
         "yes", "no", "nothing", "skip", "stop", "cancel", "ok", "okay", "what", "who", "how", "why", "when", "where",
         "tell", "can", "is", "are", "do", "give", "show", "not", "never", "later",
@@ -29,7 +32,7 @@ object Greeting {
 
     /** The name in an answer to "What's your name?", or null when it doesn't look like one. */
     fun name(said: String): String? {
-        val words = said.trim().trimEnd('.', '!', ',').replaceFirst(lead, "").split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val words = said.trim().trimEnd('.', '!', ',', '।').trim().replaceFirst(lead, "").replaceFirst(ownLead, "").replace(ownTail, "").split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.size !in 1..3 || words[0].lowercase() in notAName) return null
         val name = words.joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
         val letters = name.all { it.isLetter() || it == ' ' || it == '.' || Character.getType(it) in MARKS }
