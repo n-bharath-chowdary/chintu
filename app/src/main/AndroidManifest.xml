@@ -60,6 +60,28 @@
             </intent-filter>
         </activity>
 
+        <!-- Screen reading: as the digital assistant, Chintu is given the screen's text when called up. -->
+        <service
+            android:name=".assist.ChintuVoiceService"
+            android:enabled="@bool/assistant_service"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService"/>
+            </intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction"/>
+        </service>
+        <service
+            android:name=".assist.ChintuSessionService"
+            android:enabled="@bool/assistant_service"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"/>
+        <!-- No intent filter, so it is never listed or picked as the phone's recogniser. -->
+        <service
+            android:name=".assist.NoRecognitionService"
+            android:enabled="@bool/assistant_service"
+            android:exported="false"/>
+
         <service
             android:name=".reply.ReplyListenerService"
             android:exported="true"

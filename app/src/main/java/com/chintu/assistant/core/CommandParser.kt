@@ -85,6 +85,45 @@ object CommandParser {
         return if (day == "tomorrow") AgendaDay.TOMORROW else AgendaDay.TODAY
     }
 
+    // The screen. "read this" and "read it" stay with messages, so reading needs the word screen or page.
+    private const val PAGE = "(?:screen|page|article|web ?page)"
+    private const val THING = "(?:page|article|web ?page|post|chat|e-?mail|mail|message|thread|document)"
+    private val screenRead = Regex(
+        "^read(?: out| aloud)?(?: to)?(?: me)?(?: (?:what(?:'s| is)|everything|the text|the words))?" +
+            "(?: (?:on|from|in))?(?: (?:the|my|this))? $PAGE(?: out| aloud)?(?: to me)?$",
+    )
+    private val screenDescribe = Regex(
+        "^(?:(?:(?:tell|show) me )?what(?:'s|s| is) (?:on|in) (?:(?:the|my|this) )?(?:screen|page)|" +
+            "what(?:'s| is) this (?:screen|page)|what am i (?:looking at|seeing)|" +
+            "what do you see(?: on (?:the|my|this) screen)?|(?:look at|check|see) (?:the|my|this) screen)$",
+    )
+    private val screenSummary = Regex(
+        "^(?:summari[sz]e|sum up|tl;?dr|(?:(?:give me|tell me|what(?:'s| is)) )?(?:a |the )?(?:summary|gist)(?: of)?)" +
+            "(?: (?:this|that|it))?(?: (?:what(?:'s| is) )?(?:on )?(?:(?:(?:the|my|this) )?screen|(?:(?:the|this) )?$THING))?" +
+            "(?: (?:on|from) (?:the|my|this) screen)?$",
+    )
+    private val screenQuestions = listOf(
+        // A question that points at the screen: "what time is the meeting on this page".
+        Regex(
+            "^(?:what|who|when|where|which|why|how|is|are|does|do|did|can|tell me|explain|find|translate|" +
+                "summari[sz]e|give me|show me|any)\\b.*\\b(?:(?:on|in|from|at) (?:(?:the|my|this) )?screen|this screen|" +
+                "(?:on|in|from|of|about) this $THING)\\b.*",
+        ),
+        Regex("^(?:on|in|from) (?:(?:the|my|this) screen|this page)[,:]? .+"),
+        Regex(
+            "^(?:what does this (?:say|mean)(?: about .+)?|what(?:'s| is) this(?: $THING)? about|explain this|" +
+                "translate (?:this|(?:the|my) screen)(?: (?:to|into) .+)?)$",
+        ),
+    )
+
+    private fun screen(lower: String): ScreenAsk? = when {
+        screenRead.matches(lower) -> ScreenAsk.READ
+        screenDescribe.matches(lower) -> ScreenAsk.DESCRIBE
+        screenSummary.matches(lower) -> ScreenAsk.SUMMARY
+        screenQuestions.any { it.matches(lower) } -> ScreenAsk.QUESTION
+        else -> null
+    }
+
     // Just calling Chintu, with nothing asked yet.
     private val greeting = Regex("^(?:(?:hi|hello|hey)(?: there)?(?: chintu)?(?: wake up)?|chintu(?: wake up)?|wake up(?: chintu)?)$", RegexOption.IGNORE_CASE)
     const val GREETING = "Hi, how can I help you today?"
@@ -110,6 +149,7 @@ object CommandParser {
         }
 
         personNote.matchEntire(text)?.let { return Command.PersonNote(it.groupValues[1], it.groupValues[2]) }
+        screen(lower.replace('’', '\''))?.let { return Command.Screen(it, text) }
         about.matchEntire(text)?.let { return Command.About(it.groupValues[1]) }
         note.matchEntire(text)?.let { return Command.TakeNote(it.groupValues[1]) }
         remember.matchEntire(text)?.let { return Command.Remember(it.groupValues[1]) }

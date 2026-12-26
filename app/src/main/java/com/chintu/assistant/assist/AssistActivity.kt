@@ -1,7 +1,9 @@
 package com.chintu.assistant.assist
 
 import android.Manifest
+import android.app.assist.AssistStructure
 import android.content.Intent
+import android.text.method.ScrollingMovementMethod
 import androidx.activity.result.contract.ActivityResultContracts
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.content.ActivityNotFoundException
@@ -20,6 +22,8 @@ import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.core.ScreenAsk
+import com.chintu.assistant.core.ScreenText
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.llm.LocalModel
@@ -47,6 +51,13 @@ class AssistActivity : AppCompatActivity() {
     private var spoke = false
     private var retried = false
     private var offered: String? = null
+    /** What was on screen when the assistant gesture opened this panel; dropped when the panel is left. */
+    private var screen: AssistStructure? = null
+    private var switchedOff = false
+    private var fromAssistant = false
+    private var readingScreen = false
+    /** Counts requests, so a slow answer about the screen does not talk over a newer one. */
+    private var turn = 0
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data ?: return@registerForActivityResult
         contentResolver.query(uri, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null)?.use {
@@ -67,6 +78,7 @@ class AssistActivity : AppCompatActivity() {
         orb.setOnClickListener { listen() }
         findViewById<View>(R.id.root).startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.rise_in))
         status = findViewById(R.id.status)
+        status.movementMethod = ScrollingMovementMethod()
         input = findViewById(R.id.input)
         findViewById<View>(R.id.mic).setOnClickListener { listen() }
         findViewById<View>(R.id.pick).setOnClickListener {
@@ -84,14 +96,36 @@ class AssistActivity : AppCompatActivity() {
         if (Settings(this).provider == Provider.LOCAL) LocalModel.warm(this)
         // So the first answer is not held up while the phone's speech engine starts.
         Speaker.warm(this)
-        if (savedInstanceState == null) {
-            if (startsListening(intent)) listen() else aboutMessage(intent)
-        }
+        if (savedInstanceState == null) handle(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (startsListening(intent)) listen() else aboutMessage(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent) {
+        takeScreen(intent)
+        when {
+            intent.action == ACTION_SCREEN -> {
+                visible = true
+                intent.getStringExtra(ChintuVoiceService.QUESTION)?.let {
+                    input.setText(it)
+                    run(it)
+                }
+            }
+            startsListening(intent) -> listen()
+            else -> aboutMessage(intent)
+        }
+    }
+
+    private fun takeScreen(intent: Intent) {
+        fromAssistant = intent.getBooleanExtra(EXTRA_FROM_ASSISTANT, false)
+        if (!fromAssistant) return
+        switchedOff = intent.getBooleanExtra(EXTRA_SWITCHED_OFF, false)
+        val given = ScreenReading.take()
+        // Called up again over this very panel: keep the app's screen, not our own.
+        if (given?.activityComponent?.packageName != packageName || screen == null) screen = given
     }
 
     /** The Read it and Reply buttons on a message notification. */
@@ -120,6 +154,10 @@ class AssistActivity : AppCompatActivity() {
     override fun onStop() {
         visible = false
         recognizer?.cancel()
+        screen = null
+        fromAssistant = false
+        // Closing the panel also stops it reading your screen aloud.
+        if (readingScreen && isFinishing) Speaker.stop()
         WakeService.sync(this)
         super.onStop()
     }
@@ -146,6 +184,7 @@ class AssistActivity : AppCompatActivity() {
             return
         }
         Speaker.stop()
+        turn++
         retried = false
         startRecognizer()
         status.text = "Listening…"
@@ -221,6 +260,7 @@ class AssistActivity : AppCompatActivity() {
 
     private fun run(text: String) {
         if (text.isBlank()) return
+        turn++
         hideSuggestions()
         Messages(this).answer(text)?.let {
             say(it)
@@ -255,7 +295,65 @@ class AssistActivity : AppCompatActivity() {
         }
     }
 
-    private fun finishCommand(command: Command) = say(CommandExecutor(this).execute(command))
+    private fun finishCommand(command: Command) {
+        if (command is Command.Screen) aboutScreen(command) else say(CommandExecutor(this).execute(command))
+    }
+
+    private fun aboutScreen(command: Command.Screen) {
+        val seen = screen ?: run {
+            // The gesture hands the screen over. Any other way in, close this panel and ask Android for it.
+            val problem = when {
+                fromAssistant -> if (switchedOff) ScreenReading.SWITCHED_OFF else ScreenReading.NOTHING
+                else -> ScreenReading.whyNot(this)
+            }
+            if (problem != null) say(problem, ChintuView.Mood.TROUBLE)
+            else {
+                finish()
+                ScreenReading.lookAgain(command.said)
+            }
+            return
+        }
+        if (seen.activityComponent?.packageName == packageName) return say(ScreenReading.OWN_SCREEN, ChintuView.Mood.TROUBLE)
+        val page = ScreenText.read(ScreenReading.nodes(seen))
+        if (page.text.isEmpty()) {
+            return say("${ScreenReading.NOTHING} ${page.notes()}".trim(), ChintuView.Mood.TROUBLE)
+        }
+        val readOut = "${page.text}\n${page.notes()}".trim()
+        if (command.ask == ScreenAsk.READ) return showScreen(readOut)
+        think()
+        val provider = Settings(this).provider
+        if (provider != Provider.LOCAL) status.text = "Sending the screen's text to ${provider.label}…"
+        val asked = turn
+        worker.execute {
+            var mood = ChintuView.Mood.READY
+            val answer = try {
+                ScreenText.cleanAnswer(
+                    LlmClient(this).complete(
+                        ScreenText.PROMPT, ScreenText.request(command.ask, command.said, page), ScreenText.TOKENS,
+                    ),
+                )
+            } catch (e: LlmException) {
+                mood = ChintuView.Mood.TROUBLE
+                // "What's on my screen" can still be answered without a model: by reading it.
+                if (command.ask == ScreenAsk.DESCRIBE) "${e.message} Here it is.\n$readOut".take(ScreenText.MAX_CHARS)
+                else "${e.message} Say \"read the screen\" to hear it."
+            }
+            runOnUiThread { if (turn == asked && visible && !isDestroyed) showScreen(answer, mood) }
+        }
+    }
+
+    /**
+     * Words taken from the screen. Unlike [say], they never switch the microphone on, whatever they end with.
+     */
+    private fun showScreen(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
+        readingScreen = true
+        findViewById<View>(R.id.pick).visibility = View.GONE
+        orb.mood = mood
+        sizeOrb(ORB_SMALL)
+        status.text = text
+        status.scrollTo(0, 0)
+        Speaker.speak(this, text)
+    }
 
     private fun think() {
         status.text = "Thinking…"
@@ -268,8 +366,10 @@ class AssistActivity : AppCompatActivity() {
     }
 
     private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY) {
+        readingScreen = false
         orb.mood = mood
         status.text = text
+        status.scrollTo(0, 0)
         val asking = Contacts.pending() != null
         findViewById<View>(R.id.pick).visibility = if (asking) View.VISIBLE else View.GONE
         Messages.takeShown()?.let(::suggest)
@@ -350,6 +450,9 @@ class AssistActivity : AppCompatActivity() {
         const val ACTION_LISTEN = "com.chintu.assistant.LISTEN"
         const val ACTION_READ = "com.chintu.assistant.READ_MESSAGE"
         const val ACTION_REPLY = "com.chintu.assistant.REPLY_MESSAGE"
+        const val ACTION_SCREEN = "com.chintu.assistant.ABOUT_SCREEN"
+        const val EXTRA_FROM_ASSISTANT = "from_assistant"
+        const val EXTRA_SWITCHED_OFF = "screen_switched_off"
         private const val RETRY_MS = 600L
 
         // ERROR_CLIENT, ERROR_RECOGNIZER_BUSY and ERROR_SERVER_DISCONNECTED.

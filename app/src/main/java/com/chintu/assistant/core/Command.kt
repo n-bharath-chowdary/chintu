@@ -4,6 +4,9 @@ enum class MediaControl { PLAY, PAUSE, NEXT, PREVIOUS }
 
 enum class AgendaDay { TODAY, TOMORROW, NEXT }
 
+/** What is wanted from the screen. Only [READ] needs no model. */
+enum class ScreenAsk { READ, DESCRIBE, SUMMARY, QUESTION }
+
 sealed interface Command {
     data class OpenApp(val name: String) : Command
     /** [query] null means "play something"; [app] null lets Android pick the player. */
@@ -14,6 +17,8 @@ sealed interface Command {
     /** [start] is local time. The calendar app opens filled in; you save it there. */
     data class AddEvent(val title: String, val start: java.time.LocalDateTime, val minutes: Long) : Command
     data object CheckMail : Command
+    /** About what is on the screen right now. [said] is the request as spoken. */
+    data class Screen(val ask: ScreenAsk, val said: String) : Command
     /** Open one person's chat. [sms] picks the messages app over WhatsApp. */
     data class OpenChat(val name: String, val sms: Boolean = false) : Command
     data class Remember(val fact: String) : Command
