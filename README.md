@@ -88,10 +88,19 @@ A new message appears as a notification with **Read it**, **Reply** and **Type**
 
 - "read it", "read my messages", "what did Ravi say"
 - "reply", then say the message; or "reply I'm on my way"; or "reply to Ravi saying ok"
+- "send Ravi okay, talk later", "tell Ravi I'm late", "Ravi ge naale siguva kalisu", "Ravi ko main aa raha hoon
+  bhejo": only the message itself is sent, without "send Ravi". This works for people whose message is waiting.
 
-Chintu reads your words back and sends only when you say **send**. When a message is read, reply buttons
-appear under it and **a tap sends at once**. **Also suggest a reply** (off by default) puts a suggestion on the
-alert. A message that arrives while the phone is locked shows only who wrote. Group chats are ignored.
+Several messages from one person are read together, as everything you haven't answered (up to 10), and the
+suggested reply answers all of them. Chintu reads your words back, with the name, and sends only when you say
+**send**. When a message is read, reply buttons appear under it and **a tap sends at once**.
+
+**Also suggest a reply** (on the Replies tab) writes a reply as soon as a message arrives, with Chintu closed, and
+puts it on the alert. It is **on by default with the on-phone model**, where nothing leaves the phone, and **off
+until you switch it on with Groq or Gemini**. It starts off on phones with less than about 6 GB of RAM. Writing
+on the phone takes some battery for each message, and the reply appears a little after the alert.
+
+A message that arrives while the phone is locked shows only who wrote, until you unlock. Group chats are ignored.
 
 ### Your name and language
 
@@ -208,8 +217,8 @@ you saved a key for both. So with both keys saved, expect either company to rece
 
 | When | What is sent |
 | --- | --- |
-| A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default) | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions (which name the language to reply in) |
-| A message is read to you and your model is **Groq or Gemini**, with **Also suggest a reply** on | That one message (cut at 500 characters), plus fixed instructions, to make the reply buttons. With the on-phone model nothing is sent |
+| A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default with these) | The text of up to the last **6 messages** of that chat from its notifications, **including your own**, marked "Me"/"Them", or all the ones you haven't answered if that is more (at most 10, plus your last reply; each cut at 500 characters), plus fixed instructions (which name the language to reply in) |
+| A message is read to you and your model is **Groq or Gemini**, with **Also suggest a reply** on | The messages from that person you haven't answered (at most 10, each cut at 500 characters), plus fixed instructions, to make the reply buttons. With the on-phone model nothing is sent |
 | You ask about your screen ("what's on my screen", "summarise this", a question about it) and your model is **Groq or Gemini** | The text on that screen, **whatever app it is**, up to 3,500 characters, plus your question and fixed instructions. "Read the screen" sends nothing |
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |

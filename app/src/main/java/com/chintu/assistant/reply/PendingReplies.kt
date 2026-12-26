@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import com.chintu.assistant.core.Contact
+import com.chintu.assistant.core.Unread
 import java.util.concurrent.ConcurrentHashMap
 
 /** The app's own reply button, borrowed from its notification. */
@@ -36,19 +37,33 @@ data class Pending(
     val contact: Contact,
     val handle: ReplyHandle,
     val signature: String,
-    val text: String,
+    /** Everything from them that you haven't answered, oldest first. */
+    val lines: List<Unread.Part>,
     val at: Long,
     val draft: String? = null,
-)
+    /** The messaging app took its alert away, so you have probably read these there. */
+    val seen: Boolean = false,
+) {
+    val text: String get() = Unread.together(lines.map { it.text })
+}
 
 /**
- * Latest unanswered message per conversation. In memory only: reply buttons can't be saved,
+ * Unanswered messages per conversation. In memory only: reply buttons can't be saved,
  * and message text should not be written to disk.
  */
 object PendingReplies {
     private val byConversation = ConcurrentHashMap<String, Pending>()
     private val sent = ConcurrentHashMap<String, Pair<String, Long>>()
     private const val ECHO_WINDOW_MS = 30_000L
+    /** Which conversation an alert's messages went to. Some apps post one alert for each text message. */
+    private val alerts = ConcurrentHashMap<String, String>()
+
+    fun conversationOf(alert: String): String? = alerts[alert]
+    fun shownIn(alert: String, conversation: String) { alerts[alert] = conversation }
+
+    fun seen(conversation: String) {
+        byConversation.computeIfPresent(conversation) { _, pending -> pending.copy(seen = true) }
+    }
 
     fun put(conversation: String, pending: Pending) = byConversation.put(conversation, pending)
     fun get(conversation: String): Pending? = byConversation[conversation]
@@ -57,9 +72,15 @@ object PendingReplies {
 
     fun rememberSent(conversation: String, text: String) { sent[conversation] = text to System.currentTimeMillis() }
 
-    /** Some apps re-post our own reply as if it were new. Only just after sending, so a later "ok" still counts. */
-    fun isOurEcho(conversation: String, text: String): Boolean {
-        val (sentText, at) = sent[conversation] ?: return false
-        return sentText == text && System.currentTimeMillis() - at < ECHO_WINDOW_MS
+    /** When Chintu last sent your reply there; what they sent before that has been answered. */
+    fun answeredAt(conversation: String): Long = sent[conversation]?.second ?: 0
+
+    /**
+     * Some apps re-post our own reply as if it were theirs. Only for a message from just after sending, so a
+     * later "ok" still counts.
+     */
+    fun isOurEcho(conversation: String, text: String, at: Long): Boolean {
+        val (sentText, sentAt) = sent[conversation] ?: return false
+        return sentText == text && at - sentAt in -ECHO_WINDOW_MS..ECHO_WINDOW_MS
     }
 }

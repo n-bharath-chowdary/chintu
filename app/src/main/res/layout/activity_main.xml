@@ -36,7 +36,7 @@
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/draft_switch" android:layout_marginTop="0dp" android:minHeight="52dp" android:textSize="16sp" android:text="Also suggest a reply" />
     <TextView style="@style/T.Caption" android:id="@+id/sent_note" android:text="" android:layout_marginTop="12dp"/>
     <com.google.android.material.button.MaterialButton android:id="@+id/lock_screen" style="@style/B.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Allow on the lock screen" />
-    <TextView style="@style/T.Caption" android:text="Opens this phone's settings for Chintu's message alerts. Turn on Lock screen there. A message that arrives while locked shows only who wrote." android:layout_marginTop="8dp"/>
+    <TextView style="@style/T.Caption" android:text="Opens this phone's settings for Chintu's message alerts. Turn on Lock screen there. A message that arrives while locked shows only who wrote until you unlock." android:layout_marginTop="8dp"/>
 </LinearLayout>
 </LinearLayout>
 </ScrollView>

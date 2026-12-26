@@ -2,6 +2,7 @@ package com.chintu.assistant.assist
 
 import android.app.PendingIntent
 import android.content.Context
+import com.chintu.assistant.core.Addressed
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.People
@@ -32,11 +33,16 @@ class Messages(private val context: Context) {
         shown = newest.first
         listenNext = true
         val words = chosen.reversed().joinToString(" ") {
-            val text = it.second.text.trim()
-            "${it.second.contact.name} says: $text" + if (text.lastOrNull() in listOf('.', '?', '!')) "" else "."
+            val pending = it.second
+            val sent = if (pending.lines.size > 1) "sent ${pending.lines.size} messages" else "says"
+            "${pending.contact.name} $sent: ${pending.text}"
         }
         val noted = PeopleBook(context).brief(newest.second.contact.name)?.let { " You noted: $it." }.orEmpty()
-        return "$words$noted Say reply to answer."
+        // Asked generally, also say who else is waiting.
+        val others = if (from != null || conversation != null) emptyList() else
+            found.drop(chosen.size).map { it.second.contact.name }.distinct().take(3)
+        val also = if (others.isEmpty()) "" else " Also waiting: ${others.joinToString(", ")}."
+        return "$words$noted$also Say reply to answer."
     }
 
     fun reply(text: String? = null, to: String? = null, conversation: String? = null): String {
@@ -44,15 +50,24 @@ class Messages(private val context: Context) {
         var words = text
         val target = when {
             conversation != null -> all.firstOrNull { it.first == conversation }
-            to != null -> ReplyText.match(aliased(to), all.map { it.second.contact.name })?.let { (name, rest) ->
+            to != null -> {
+                val names = all.map { it.second.contact.name }
+                val (name, rest) = ReplyText.match(aliased(to), names)
+                    ?: when (val meant = Addressed.person(to, people())) {
+                        is Addressed.To -> meant.name!! to meant.text
+                        is Addressed.Several -> return which(meant)
+                        null -> return "There's no message from $to to reply to."
+                    }
                 words = listOfNotNull(rest, text).joinToString(" ").ifEmpty { null }
                 all.firstOrNull { it.second.contact.name == name }
             }
             else -> all.firstOrNull { it.first == lastRead } ?: all.firstOrNull()
-        } ?: return "There's no message" + (to?.let { " from $it" } ?: "") + " to reply to."
+        } ?: return "There's no message to reply to."
         val name = target.second.contact.name
         Contacts.drop()
         shown = target.first
+        // "Reply" again after this means the same person.
+        lastRead = target.first
         return words?.let { confirm(target.first, name, it) } ?: run {
             waiting = Waiting(target.first, null)
             listenNext = true
@@ -71,16 +86,66 @@ class Messages(private val context: Context) {
             waiting = null
             return "That message is gone. Reply in the app."
         }
+        if (now.draft != null && ReplyText.isYes(said)) return send(now.conversation, now.draft)
+        // "Send Ravi okay, good": only "okay, good" is the message.
+        when (val meant = meant(said, replyingTo = name)) {
+            is Addressed.To -> {
+                if (meant.name != null && meant.name != name) return reply(meant.text, conversation = newest(meant.name))
+                // Only the name: hear the reply again. It still takes a plain "send".
+                val words = meant.text ?: now.draft ?: return reply(conversation = now.conversation)
+                return confirm(now.conversation, name, words)
+            }
+            is Addressed.Several -> return which(meant)
+            null -> {}
+        }
         if (now.draft == null) return confirm(now.conversation, name, said)
-        if (ReplyText.isYes(said)) return send(now.conversation, now.draft)
         // Another command drops the reply; other words replace it.
         // A plain "hello" is not a command: it can be the new wording of the reply.
         val parsed = CommandParser.parse(said)
+        // "Reply I'll be late" is new wording for the person being answered, whoever was read last.
+        if (parsed is Command.ReplyMessage && parsed.to == null) return reply(parsed.text, conversation = now.conversation)
         if (parsed !is Command.Unknown && parsed !is Command.Say && parsed !is Command.SmallTalk && parsed != Command.Greet) {
             waiting = null
             return null
         }
         return confirm(now.conversation, name, said)
+    }
+
+    /**
+     * "Send Ravi okay, good" with nothing being asked, for someone whose message is waiting. It is read back and
+     * waits for "send". Null when it is about anything else.
+     */
+    fun addressed(said: String): String? {
+        return when (val meant = meant(said)) {
+            is Addressed.To -> if (meant.name == null) reply(meant.text) else reply(meant.text, conversation = newest(meant.name))
+            is Addressed.Several -> which(meant)
+            null -> null
+        }
+    }
+
+    private fun meant(said: String, replyingTo: String? = null): Addressed.Result? {
+        // "Message Ravi in Telugu" sets their language.
+        if (CommandParser.parse(said) is Command.SetLanguage) return null
+        return people().takeIf { it.isNotEmpty() }?.let { Addressed.read(said, it, replyingTo) }
+    }
+
+    private fun newest(name: String) = PendingReplies.newestFirst().firstOrNull { it.second.contact.name == name }?.first
+
+    private fun which(several: Addressed.Several): String {
+        // A reply that was waiting must not go out on the next "send": you were asking for someone else.
+        waiting = null
+        listenNext = true
+        return "I have messages from ${several.names.take(4).joinToString(" and ")}. Say it again with the full name."
+    }
+
+    /** Everyone with a message waiting, also by what you call them. */
+    private fun people(): List<Addressed.Person> {
+        val names = PendingReplies.newestFirst().map { it.second.contact.name }.distinct()
+        val aliases = Settings(context).aliases
+        return names.map { Addressed.Person(it) } + aliases.filterValues { it in names }.flatMap { (alias, name) ->
+            val same = People.RELATIONS.split('|').filter { People.key(it) == alias }
+            (same + alias).distinct().map { Addressed.Person(name, it) }
+        }
     }
 
     /** "mom" or "my boss tomorrow" with the contact's saved name in place of what you call them. */

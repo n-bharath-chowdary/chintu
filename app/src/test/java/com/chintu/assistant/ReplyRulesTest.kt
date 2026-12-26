@@ -6,6 +6,7 @@ import com.chintu.assistant.core.Contact
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.SensitiveFilter
+import com.chintu.assistant.core.Unread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -34,6 +35,27 @@ class ReplyRulesTest {
     @Test fun transcriptIsTrimmedAndFiltered() {
         val history = (1..8).map { ChatLine(it % 2 == 0, "m$it") } + ChatLine(false, "OTP 1234") + ChatLine(false, "ok?")
         assertEquals("Them: m5\nMe: m6\nThem: m7\nMe: m8\nThem: ok?", LlmProtocol.transcript(history))
+    }
+
+    @Test fun messagesSentInARowAreOneMessage() {
+        val parts = listOf("we saw a flat", "for the time being", "can you come?")
+        assertEquals("we saw a flat. for the time being. can you come?", Unread.together(parts))
+        val chat = listOf(ChatLine(true, "any news")) + parts.map { ChatLine(false, it) }
+        assertEquals("Me: any news\nThem: we saw a flat. for the time being. can you come?", LlmProtocol.transcript(chat))
+        // More waiting than the usual history: none of them is left out.
+        val many = (1..9).map { ChatLine(false, "n$it") }
+        assertTrue(LlmProtocol.transcript(many).startsWith("Them: n1. n2."))
+    }
+
+    @Test fun unansweredMessagesAreKeptTogether() {
+        val held = listOf(Unread.Part(1_000, "old"), Unread.Part(3_000, "first"))
+        val fresh = listOf(Unread.Part(3_000, "first"), Unread.Part(4_000, "second"))
+        assertEquals(listOf("first", "second"), Unread.merge(held, fresh, myLast = 2_000).map { it.text })
+        // The newest alert is trusted over the clock: a text message's time may come from the network.
+        assertEquals(listOf("second"), Unread.merge(held, fresh.drop(1), myLast = 5_000).map { it.text })
+        val muchLater = Unread.Part(30_000_000, "today")
+        assertEquals(listOf(muchLater), Unread.merge(held, listOf(muchLater), myLast = 0))
+        assertEquals(Unread.MAX, Unread.merge(emptyList(), (1L..15L).map { Unread.Part(it, "m$it") }, 0).size)
     }
 
     @Test fun providerAnswersAreRead() {

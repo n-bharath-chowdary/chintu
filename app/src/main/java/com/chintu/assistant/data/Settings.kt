@@ -3,12 +3,14 @@ package com.chintu.assistant.data
 import android.content.Context
 import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.Provider
+import com.chintu.assistant.llm.ModelStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class Settings(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var provider: Provider
         get() = Provider.entries.firstOrNull { it.name == prefs.getString("provider", null) } ?: Provider.LOCAL
@@ -19,10 +21,23 @@ class Settings(context: Context) {
     fun setModel(provider: Provider, model: String) =
         prefs.edit().putString("model_${provider.name}", model.trim().ifEmpty { provider.defaultModel }).apply()
 
-    /** Also have the model suggest a reply to each message. Sending one still takes your tap. */
+    /**
+     * Also have the model write a reply to each message as it arrives. Sending one still takes your tap. Kept
+     * apart for the on-phone model, where it is on by default because nothing leaves the phone, and the hosted
+     * ones, where it stays off until you switch it on. A phone short of memory starts with it off.
+     */
     var suggestReplies: Boolean
-        get() = prefs.getBoolean("suggest", false)
-        set(value) = prefs.edit().putBoolean("suggest", value).apply()
+        get() = if (provider == Provider.LOCAL) {
+            // Someone who had set it before the two were kept apart keeps their choice.
+            when {
+                prefs.contains(SUGGEST_LOCAL) -> prefs.getBoolean(SUGGEST_LOCAL, false)
+                prefs.contains(SUGGEST) -> prefs.getBoolean(SUGGEST, false)
+                else -> !ModelStore(app).lowMemoryPhone
+            }
+        } else {
+            prefs.getBoolean(SUGGEST, false)
+        }
+        set(value) = prefs.edit().putBoolean(if (provider == Provider.LOCAL) SUGGEST_LOCAL else SUGGEST, value).apply()
 
     /** Package of the app that "play ..." opens; empty lets Android choose. */
     var musicApp: String
@@ -109,6 +124,8 @@ class Settings(context: Context) {
         get() = prefs.getString("gmail", "")!!
         set(value) = prefs.edit().putString("gmail", value.trim()).apply()
 
+    fun wasHandled(signature: String) = signature in lines("handled")
+
     /** True the first time only, so re-posted notifications are not answered twice. */
     @Synchronized
     fun markHandled(signature: String): Boolean {
@@ -131,4 +148,9 @@ class Settings(context: Context) {
 
     private fun setLines(key: String, value: List<String>) =
         prefs.edit().putString(key, value.joinToString("\n") { it.replace('\n', ' ') }).apply()
+
+    private companion object {
+        const val SUGGEST = "suggest"
+        const val SUGGEST_LOCAL = "suggest_local"
+    }
 }
