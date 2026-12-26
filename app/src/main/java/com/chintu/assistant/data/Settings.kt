@@ -37,6 +37,23 @@ class Settings(context: Context) {
         }
         set(value) = prefs.edit().putBoolean(if (provider == Provider.LOCAL) SUGGEST_LOCAL else SUGGEST, value).apply()
 
+    /** A hosted model is chosen and you haven't said yet whether it may be sent messages to write replies. */
+    val hostedReplyUndecided: Boolean
+        get() = provider != Provider.LOCAL && !prefs.contains(SUGGEST)
+
+    /** Why the last reply could not be written; empty when it was. */
+    var replyTrouble: String
+        get() = prefs.getString("reply_trouble", "")!!
+        set(value) = prefs.edit().putString("reply_trouble", value).apply()
+
+    /** True while a reply is being written, so that being stopped half-way is noticed at the next start. */
+    var writingReply: Boolean
+        get() = prefs.getBoolean("writing_reply", false)
+        // Written at once: the phone may stop the app at any moment.
+        set(value) {
+            prefs.edit().putBoolean("writing_reply", value).commit()
+        }
+
     /** Package of the app that "play ..." opens; empty lets Android choose. */
     var musicApp: String
         get() = prefs.getString("music_app", "")!!
@@ -137,7 +154,15 @@ class Settings(context: Context) {
     @Synchronized
     fun log(event: String) {
         val time = SimpleDateFormat("dd MMM HH:mm:ss", Locale.US).format(Date())
-        setLines("log", (listOf("$time  ${event.replace('\n', ' ')}") + lines("log")).take(40))
+        val words = event.replace('\n', ' ')
+        val before = lines("log")
+        // The same thing again only counts up, so it doesn't push everything else off the list.
+        val last = before.firstOrNull()?.drop(time.length + 2)
+        val times = last?.let { repeated.matchEntire(it) }
+        val same = (times?.groupValues?.get(1) ?: last) == words
+        val count = if (same) (times?.groupValues?.get(2)?.toInt() ?: 1) + 1 else 1
+        val line = if (count > 1) "$time  $words (x$count)" else "$time  $words"
+        setLines("log", (listOf(line) + (if (same) before.drop(1) else before)).take(80))
     }
 
     val logText: String get() = lines("log").joinToString("\n")
@@ -146,6 +171,8 @@ class Settings(context: Context) {
 
     private fun setLines(key: String, value: List<String>) =
         prefs.edit().putString(key, value.joinToString("\n") { it.replace('\n', ' ') }).apply()
+
+    private val repeated = Regex("(.*) \\(x(\\d+)\\)")
 
     private companion object {
         const val SUGGEST = "suggest"

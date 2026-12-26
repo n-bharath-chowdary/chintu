@@ -94,12 +94,18 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         KeepAliveService.sync(this)
+        connectWaited = false
+        if (!ReplyListenerService.connected) {
+            ReplyListenerService.reconnect(this)
+            ticker.postDelayed(connectCheck, 5_000)
+        }
         refresh()
         Updater.check(this)
     }
 
     override fun onPause() {
         ticker.removeCallbacks(tick)
+        ticker.removeCallbacks(connectCheck)
         super.onPause()
     }
 
@@ -153,6 +159,7 @@ class MainActivity : AppCompatActivity() {
             // Each kind of model has its own answer to this.
             find<MaterialSwitch>(R.id.draft_switch).isChecked = settings.suggestReplies
             showSteps()
+            showReplyHealth()
             text(R.id.test_result, "")
             showProvider()
             showModel()
@@ -297,6 +304,75 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Why replies may not be waiting on your message alerts, and the one tap that fixes it. */
+    private fun showReplyHealth() {
+        val notifications = getSystemService(NotificationManager::class.java)
+        val card = find<View>(R.id.reply_card)
+        fun card(title: String, detail: String, button: String, dismiss: Pair<String, () -> Unit>? = null, fix: () -> Unit) {
+            card.visibility = View.VISIBLE
+            text(R.id.reply_title, title)
+            text(R.id.reply_detail, detail)
+            find<MaterialButton>(R.id.reply_action).apply {
+                text = button
+                setOnClickListener { fix() }
+            }
+            find<MaterialButton>(R.id.reply_dismiss).apply {
+                visibility = if (dismiss == null) View.GONE else View.VISIBLE
+                text = dismiss?.first
+                setOnClickListener { dismiss?.second?.invoke() }
+            }
+        }
+        val access = notifications.isNotificationListenerAccessGranted(ComponentName(this, ReplyListenerService::class.java))
+        val channelOff = notifications.getNotificationChannel(Notifier.CHANNEL_MESSAGES)?.importance == NotificationManager.IMPORTANCE_NONE
+        val unrestricted = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        val trouble = settings.replyTrouble
+        when {
+            // Not set up yet: Setup walks through that.
+            !access -> card.visibility = View.GONE
+            !notifications.areNotificationsEnabled() || channelOff -> card(
+                "Message alerts are off", "Chintu can't show messages or replies until its notifications are allowed.", "Allow notifications",
+            ) {
+                openFirst(Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(SystemSettings.EXTRA_APP_PACKAGE, packageName))
+            }
+            !ReplyListenerService.connected && connectWaited -> card(
+                "Chintu isn't getting your messages",
+                "Notification access is on, but the phone has not connected it. Switch Chintu off and on again there. " +
+                    "To stop this coming back, allow unrestricted battery and autostart in Setup.",
+                "Open notification access",
+            ) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            settings.hostedReplyUndecided -> card(
+                "Want replies waiting on your alerts?",
+                "When a message arrives, the ones you haven't answered and the last few of that chat are sent to " +
+                    "${LlmClient(this).hostedNames()}, which writes a reply. It goes out only when you tap or say send.",
+                "Write replies with ${settings.provider.label}",
+                "No thanks" to { chooseReplies(false) },
+            ) { chooseReplies(true) }
+            settings.suggestReplies && trouble.isNotEmpty() -> card(
+                "The last reply couldn't be written", trouble.replaceFirstChar { it.uppercase() },
+                if (unrestricted) "Open Setup" else "Allow unrestricted battery",
+                "Dismiss" to {
+                    settings.replyTrouble = ""
+                    showReplyHealth()
+                },
+            ) { if (unrestricted) find<BottomNavigationView>(R.id.nav).selectedItemId = R.id.nav_setup else requestBattery() }
+            else -> card.visibility = View.GONE
+        }
+    }
+
+    private fun chooseReplies(on: Boolean) {
+        settings.suggestReplies = on
+        find<MaterialSwitch>(R.id.draft_switch).isChecked = on
+        showSteps()
+        showReplyHealth()
+    }
+
+    /** Android connects the listener a moment after the app starts, so it is given time before saying it isn't. */
+    private val connectCheck = Runnable {
+        connectWaited = true
+        showReplyHealth()
+    }
+    private var connectWaited = false
+
     private fun askNetwork() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Download 2.5 GB")
@@ -320,10 +396,7 @@ class MainActivity : AppCompatActivity() {
         // Only your own tap counts: it also changes by itself when you choose another kind of model.
         find<MaterialSwitch>(R.id.draft_switch).apply {
             isChecked = settings.suggestReplies
-            setOnClickListener {
-                settings.suggestReplies = isChecked
-                showSteps()
-            }
+            setOnClickListener { chooseReplies(isChecked) }
         }
         click(R.id.music_app) { chooseMusicApp() }
         setUpVoice()
@@ -466,6 +539,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
+        showReplyHealth()
         showProvider()
         showModel()
         showSteps()
@@ -499,11 +573,7 @@ class MainActivity : AppCompatActivity() {
                     else "For this, ${settings.provider.label} (or a backup model) is sent the messages you haven't " +
                         "answered and the last few of that chat.",
                 settings.suggestReplies, "Turn on",
-            ) {
-                settings.suggestReplies = true
-                find<MaterialSwitch>(R.id.draft_switch).isChecked = true
-                showSteps()
-            },
+            ) { chooseReplies(true) },
             Step("Microphone", "Listens only after you tap.", has(Manifest.permission.RECORD_AUDIO), "Allow microphone") {
                 askPermission(Manifest.permission.RECORD_AUDIO)
             },

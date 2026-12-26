@@ -9,6 +9,12 @@
 <com.chintu.assistant.ui.ChintuView android:id="@+id/orb" android:layout_width="match_parent" android:layout_height="260dp" android:layout_marginTop="4dp" android:clickable="true" android:focusable="true" android:contentDescription="Talk to Chintu" />
 <TextView style="@style/T.Title" android:id="@+id/headline" android:text="" android:gravity="center"/>
 <TextView style="@style/T.Caption" android:id="@+id/subline" android:text="" android:gravity="center" android:layout_marginTop="6dp"/>
+<LinearLayout style="@style/Panel" android:id="@+id/reply_card" android:layout_marginTop="20dp" android:visibility="gone">
+    <TextView style="@style/T.Title" android:id="@+id/reply_title" android:text="" />
+    <TextView style="@style/T.Caption" android:id="@+id/reply_detail" android:text="" android:layout_marginTop="6dp"/>
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reply_action" style="@style/B.Primary" android:layout_marginTop="14dp" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reply_dismiss" style="@style/B.Tonal" android:layout_marginTop="8dp" />
+</LinearLayout>
 <LinearLayout style="@style/Panel" android:id="@+id/model_card" android:layout_marginTop="20dp">
     <TextView style="@style/T.Title" android:id="@+id/model_title" android:text="" />
     <TextView style="@style/T.Caption" android:id="@+id/model_detail" android:text="" android:layout_marginTop="6dp"/>

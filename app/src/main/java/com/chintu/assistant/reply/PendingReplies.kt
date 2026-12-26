@@ -6,6 +6,7 @@ import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Contact
 import com.chintu.assistant.core.Unread
 import java.util.concurrent.ConcurrentHashMap
@@ -43,6 +44,10 @@ data class Pending(
     val draft: String? = null,
     /** The messaging app took its alert away, so you have probably read these there. */
     val seen: Boolean = false,
+    /** The chat as the model is given it, to write the reply or try again. */
+    val history: List<ChatLine> = emptyList(),
+    /** What is happening with the suggested reply, for the alert: being written, or why there is none. */
+    val note: String? = null,
 ) {
     val text: String get() = Unread.together(lines.map { it.text })
 }
@@ -64,6 +69,11 @@ object PendingReplies {
     fun seen(conversation: String) {
         byConversation.computeIfPresent(conversation) { _, pending -> pending.copy(seen = true) }
     }
+
+    /** Changes what is waiting, unless a newer message has replaced it. */
+    fun update(conversation: String, signature: String, change: (Pending) -> Pending): Pending? =
+        byConversation.computeIfPresent(conversation) { _, now -> if (now.signature == signature) change(now) else now }
+            ?.takeIf { it.signature == signature }
 
     fun put(conversation: String, pending: Pending) = byConversation.put(conversation, pending)
     fun get(conversation: String): Pending? = byConversation[conversation]
