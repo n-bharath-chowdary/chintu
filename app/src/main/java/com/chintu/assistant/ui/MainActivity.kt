@@ -150,6 +150,9 @@ class MainActivity : AppCompatActivity() {
         group.addOnButtonCheckedListener { _, id, checked ->
             if (!checked) return@addOnButtonCheckedListener
             settings.provider = buttons.entries.first { it.value == id }.key
+            // Each kind of model has its own answer to this.
+            find<MaterialSwitch>(R.id.draft_switch).isChecked = settings.suggestReplies
+            showSteps()
             text(R.id.test_result, "")
             showProvider()
             showModel()
@@ -198,6 +201,14 @@ class MainActivity : AppCompatActivity() {
             find<EditText>(R.id.model).setText(settings.model(provider))
             find<EditText>(R.id.api_key).hint = if (secrets.has(provider.name)) "Saved. Type to replace" else ""
         }
+        text(
+            R.id.sent_note,
+            "Chintu never sends a message by itself. Say \u201cread it\u201d or \u201creply\u201d, or tap the notification; " +
+                "it reads your words back and waits for \u201csend\u201d. With this on, a reply is written as soon as a " +
+                "message arrives, with Chintu closed. " +
+                (if (cloud) "${provider.label} (or a backup model) is sent" else "The on-phone model reads") +
+                " the messages you haven't answered and the last few of that chat.",
+        )
         // What happens when the chosen one can't answer, so it is said where the choice is made.
         val backups = LlmProtocol.fallbackOrder(provider, { secrets.has(it.name) }, model.isReady).drop(1)
         val backup = if (backups.isEmpty()) "" else " If it can't answer, Chintu uses " +
@@ -306,7 +317,14 @@ class MainActivity : AppCompatActivity() {
             isChecked = on
             setOnCheckedChangeListener { _, value -> changed(value) }
         }
-        switch(R.id.draft_switch, settings.suggestReplies) { settings.suggestReplies = it }
+        // Only your own tap counts: it also changes by itself when you choose another kind of model.
+        find<MaterialSwitch>(R.id.draft_switch).apply {
+            isChecked = settings.suggestReplies
+            setOnClickListener {
+                settings.suggestReplies = isChecked
+                showSteps()
+            }
+        }
         click(R.id.music_app) { chooseMusicApp() }
         setUpVoice()
         find<MaterialSwitch>(R.id.wake_switch).apply {
@@ -454,13 +472,6 @@ class MainActivity : AppCompatActivity() {
         showMusicApp()
         // Here, on screen, Android allows the microphone to start.
         WakeService.sync(this)
-        text(
-            R.id.sent_note,
-            "Chintu never sends a message by itself. Say \u201cread it\u201d or \u201creply\u201d, or tap the notification; " +
-                "it reads your words back and waits for \u201csend\u201d. With suggestions on, " +
-                (if (settings.provider == Provider.LOCAL) "the on-phone model reads" else "${settings.provider.label} (or a backup model) is sent") +
-                " the last 6 messages of that chat.",
-        )
         text(R.id.log, settings.logText.ifEmpty { "Nothing yet." })
     }
 
@@ -481,6 +492,18 @@ class MainActivity : AppCompatActivity() {
                 notifications.isNotificationListenerAccessGranted(ComponentName(this, ReplyListenerService::class.java)),
                 "Open notification access",
             ) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            Step(
+                "Replies ready before you open Chintu",
+                "A reply is written when a message arrives and waits on the alert for your tap. " +
+                    if (settings.provider == Provider.LOCAL) "It is written on this phone."
+                    else "For this, ${settings.provider.label} (or a backup model) is sent the messages you haven't " +
+                        "answered and the last few of that chat.",
+                settings.suggestReplies, "Turn on",
+            ) {
+                settings.suggestReplies = true
+                find<MaterialSwitch>(R.id.draft_switch).isChecked = true
+                showSteps()
+            },
             Step("Microphone", "Listens only after you tap.", has(Manifest.permission.RECORD_AUDIO), "Allow microphone") {
                 askPermission(Manifest.permission.RECORD_AUDIO)
             },

@@ -304,6 +304,10 @@ class AssistActivity : AppCompatActivity() {
             say(it)
             return
         }
+        Messages(this).addressed(text)?.let {
+            say(it)
+            return
+        }
         var parsed = CommandParser.parse(text)
         // "tell me about black holes" is a question for the model, not about a person.
         val asked = parsed
@@ -455,7 +459,7 @@ class AssistActivity : AppCompatActivity() {
                 LlmProtocol.suggestions(
                     LlmClient(this).complete(
                         LlmProtocol.suggestPrompt(language),
-                        LlmProtocol.transcript(listOf(ChatLine(false, message.text))),
+                        LlmProtocol.transcript(message.lines.map { ChatLine(false, it.text) }),
                         LlmProtocol.REPLY_TOKENS,
                     ),
                 )
