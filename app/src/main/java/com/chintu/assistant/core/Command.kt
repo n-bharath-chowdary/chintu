@@ -4,11 +4,16 @@ enum class MediaControl { PLAY, PAUSE, NEXT, PREVIOUS }
 
 enum class AgendaDay { TODAY, TOMORROW, NEXT }
 
+/** Chat that needs no model. */
+enum class Talk { HELLO, HOW_ARE_YOU, FINE }
+
 /** What is wanted from the screen. Only [READ] needs no model. */
 enum class ScreenAsk { READ, DESCRIBE, SUMMARY, QUESTION }
 
 sealed interface Command {
     data class OpenApp(val name: String) : Command
+    /** [language] is the one it was said in; null when it was plain English. */
+    data class SmallTalk(val kind: Talk, val language: Language?) : Command
     /** [query] null means "play something"; [app] null lets Android pick the player. */
     data class PlayMusic(val query: String?, val app: String? = null) : Command
     data class Control(val control: MediaControl) : Command

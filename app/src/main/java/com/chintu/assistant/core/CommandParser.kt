@@ -158,6 +158,7 @@ object CommandParser {
         val lower = text.lowercase()
 
         if (greeting.matches(raw.replace(",", ""))) return Command.Greet
+        IndianSpeech.parse(raw)?.let { return it }
         language(text)?.let { return it }
         myName.matchEntire(text)?.let { m -> Greeting.name(m.groupValues[1])?.let { return Command.MyName(it) } }
 

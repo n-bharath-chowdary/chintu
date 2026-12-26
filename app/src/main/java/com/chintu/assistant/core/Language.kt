@@ -77,6 +77,9 @@ enum class Language(
     KOREAN("Korean", "ko-KR", UnicodeScript.HANGUL);
 
     val locale: Locale get() = Locale.forLanguageTag(tag)
+
+    /** The language's name as its speakers write it. */
+    val ownName: String get() = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
     private val markers by lazy { words.split(' ').filter { it.isNotEmpty() }.toSet() }
 
     /** How a prompt says which language to write. */

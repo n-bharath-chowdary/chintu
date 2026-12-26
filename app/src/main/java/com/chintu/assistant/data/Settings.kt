@@ -47,6 +47,17 @@ class Settings(context: Context) {
         get() = Language.entries.firstOrNull { it.name == prefs.getString("reply_language", null) }
         set(value) = prefs.edit().putString("reply_language", value?.name).apply()
 
+    /** The language Chintu talks with you in: the one you asked for, else the one you speak. Null is English. */
+    val talkLanguage: Language?
+        get() = replyLanguage ?: Language.entries.firstOrNull { it != Language.ENGLISH && it.tag == speechLanguage }
+
+    /** Sets both what the microphone listens for and what Chintu answers in. */
+    fun talkIn(language: Language) {
+        if (language != Language.ENGLISH) speechLanguage = language.tag
+        else if (!speechLanguage.startsWith("en")) speechLanguage = language.tag
+        replyLanguage = language.takeUnless { it == Language.ENGLISH }
+    }
+
     /** What you speak to the microphone, as a language tag. */
     var speechLanguage: String
         get() = prefs.getString("speech_language", "en-IN")!!

@@ -82,7 +82,9 @@ object LlmProtocol {
             else -> "\nWhen you use 'say', write \"text\" ${language.inWords}, and add \"speak\" with the same " +
                 "sentence in ${language.label} script."
         }
-        return "$COMMAND_RULES$answer\nNow it is ${now.truncatedTo(ChronoUnit.MINUTES)} (${now.dayOfWeek.name.lowercase()})."
+        val names = if (language == null || language == Language.ENGLISH) "" else
+            "\nThe request may be in ${language.label}. Write app, song and person names in English letters."
+        return "$COMMAND_RULES$answer$names\nNow it is ${now.truncatedTo(ChronoUnit.MINUTES)} (${now.dayOfWeek.name.lowercase()})."
     }
 
     /** An answer in another language comes twice and costs more tokens per word. */

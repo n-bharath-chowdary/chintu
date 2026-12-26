@@ -359,8 +359,11 @@ class MainActivity : AppCompatActivity() {
                     languages.map { it.second }.toTypedArray(),
                     languages.indexOfFirst { it.first == settings.speechLanguage },
                 ) { dialog, which ->
-                    settings.speechLanguage = languages[which].first
+                    val tag = languages[which].first
+                    Language.entries.firstOrNull { it.tag == tag && it != Language.ENGLISH }?.let(settings::talkIn)
+                        ?: run { settings.talkIn(Language.ENGLISH); settings.speechLanguage = tag }
                     showLanguage()
+                    showReplies()
                     dialog.dismiss()
                 }
                 .show()

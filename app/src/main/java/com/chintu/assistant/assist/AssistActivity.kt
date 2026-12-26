@@ -23,6 +23,7 @@ import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.core.Phrases
 import com.chintu.assistant.core.ScreenAsk
 import com.chintu.assistant.core.ScreenText
 import com.chintu.assistant.data.Settings
@@ -34,6 +35,7 @@ import com.chintu.assistant.ui.ChintuView
 import com.chintu.assistant.wake.WakeService
 import com.chintu.assistant.ui.padForSystemBars
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -48,6 +50,7 @@ class AssistActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var input: EditText
     private lateinit var orb: ChintuView
+    private lateinit var language: MaterialButton
     private var visible = false
     private var spoke = false
     private var retried = false
@@ -80,7 +83,10 @@ class AssistActivity : AppCompatActivity() {
         findViewById<View>(R.id.root).startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.rise_in))
         status = findViewById(R.id.status)
         status.movementMethod = ScrollingMovementMethod()
-        Settings(this).userName.let { if (it.isNotEmpty()) status.text = "Hi $it" }
+        Settings(this).userName.let { show(if (it.isNotEmpty()) "Hi $it" else "What can I do?") }
+        language = findViewById(R.id.language)
+        language.setOnClickListener { chooseLanguage() }
+        showLanguage()
         input = findViewById(R.id.input)
         findViewById<View>(R.id.mic).setOnClickListener { listen() }
         findViewById<View>(R.id.pick).setOnClickListener {
@@ -99,6 +105,36 @@ class AssistActivity : AppCompatActivity() {
         // So the first answer is not held up while the phone's speech engine starts.
         Speaker.warm(this)
         if (savedInstanceState == null) handle(intent)
+    }
+
+    /** The language on the button, written the way its speakers write it. */
+    private fun showLanguage() {
+        val spoken = Language.entries.firstOrNull { it.tag == Settings(this).speechLanguage } ?: Language.ENGLISH
+        language.text = spoken.ownName
+    }
+
+    private fun chooseLanguage() {
+        recognizer?.cancel()
+        Speaker.stop()
+        val choices = Language.entries
+        val tag = Settings(this).speechLanguage
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Which language are you speaking?")
+            .setSingleChoiceItems(
+                choices.map { it.ownName }.toTypedArray(),
+                choices.indexOfFirst { it.tag == tag }.coerceAtLeast(0),
+            ) { dialog, which ->
+                Settings(this).talkIn(choices[which])
+                showLanguage()
+                dialog.dismiss()
+                listen()
+            }
+            .show()
+    }
+
+    /** Puts one of Chintu's lines on screen, in your language when it has it. */
+    private fun show(text: String) {
+        status.text = Phrases.of(text, Settings(this).talkLanguage)?.shown ?: text
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -189,7 +225,7 @@ class AssistActivity : AppCompatActivity() {
         turn++
         retried = false
         startRecognizer()
-        status.text = "Listening…"
+        show("Listening…")
         orb.mood = ChintuView.Mood.LISTENING
     }
 
@@ -288,7 +324,7 @@ class AssistActivity : AppCompatActivity() {
             return
         }
         think()
-        val language = Settings(this).replyLanguage ?: Language.detect(parsed.text)
+        val language = Settings(this).talkLanguage ?: Language.detect(parsed.text)
         worker.execute {
             try {
                 val command = LlmProtocol.parseCommand(
@@ -308,8 +344,14 @@ class AssistActivity : AppCompatActivity() {
     private fun finishCommand(command: Command) {
         if (command is Command.Screen) return aboutScreen(command)
         val executor = CommandExecutor(this)
-        val resolved = if (command == Command.Greet) executor.greet() else command
+        val resolved = when (command) {
+            Command.Greet -> executor.greet()
+            is Command.SmallTalk -> executor.chat(command)
+            else -> command
+        }
         say(executor.execute(resolved), spoken = (resolved as? Command.Say)?.spoken)
+        // "Talk to me in Kannada" changes what the microphone listens for.
+        showLanguage()
     }
 
     private fun aboutScreen(command: Command.Screen) {
@@ -337,7 +379,7 @@ class AssistActivity : AppCompatActivity() {
         val provider = Settings(this).provider
         if (provider != Provider.LOCAL) status.text = "Sending the screen's text to ${provider.label}…"
         val asked = turn
-        val prompt = ScreenText.prompt(Settings(this).replyLanguage)
+        val prompt = ScreenText.prompt(Settings(this).talkLanguage)
         worker.execute {
             var mood = ChintuView.Mood.READY
             val answer = try {
@@ -370,19 +412,21 @@ class AssistActivity : AppCompatActivity() {
     }
 
     private fun think() {
-        status.text = "Thinking…"
+        show("Thinking…")
         orb.mood = ChintuView.Mood.THINKING
     }
 
     private fun trouble(text: String) {
         orb.mood = ChintuView.Mood.TROUBLE
-        status.text = text
+        show(text)
     }
 
     private fun say(text: String, mood: ChintuView.Mood = ChintuView.Mood.READY, spoken: String? = null) {
         readingScreen = false
         orb.mood = mood
-        status.text = text
+        // A line that already has its own writing is in your language; otherwise look it up.
+        val line = if (spoken == null) Phrases.of(text, Settings(this).talkLanguage) else null
+        status.text = line?.shown ?: text
         status.scrollTo(0, 0)
         val asking = Contacts.pending() != null
         findViewById<View>(R.id.pick).visibility = if (asking) View.VISIBLE else View.GONE
@@ -391,7 +435,7 @@ class AssistActivity : AppCompatActivity() {
         val replying = Messages.takeListen()
         val question = asking || replying || text.trimEnd().endsWith("?")
         val next = if (question && spoke) ({ if (visible) listen() }) else null
-        if (text.isNotEmpty()) Speaker.speak(this, text, native = spoken, done = next)
+        if (text.isNotEmpty()) Speaker.speak(this, line?.shown ?: text, native = line?.spoken ?: spoken, done = next)
     }
 
     /** Replies under the read-out message. Tapping one sends it. */

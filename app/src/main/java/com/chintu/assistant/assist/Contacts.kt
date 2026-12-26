@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import com.chintu.assistant.core.People
 import com.chintu.assistant.core.PersonMatch
+import com.chintu.assistant.core.ReplyText
 import com.chintu.assistant.data.Settings
 
 data class Person(val name: String, val number: String)
@@ -67,7 +68,7 @@ class Contacts(private val context: Context) {
     fun answer(said: String): String? {
         val asked = pending() ?: return null
         val words = People.answer(said)
-        if (words.lowercase() in setOf("cancel", "never mind", "nevermind", "leave it", "no")) {
+        if (ReplyText.isNo(said) || words.lowercase() in setOf("cancel", "never mind", "nevermind", "leave it", "no")) {
             question = null
             return "Okay."
         }

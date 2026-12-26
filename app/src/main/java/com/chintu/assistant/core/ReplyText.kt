@@ -2,11 +2,19 @@ package com.chintu.assistant.core
 
 /** The rules for a dictated reply: nothing is sent until you have heard it and said so. */
 object ReplyText {
-    private val yes = Regex("^(?:(?:yes|ok|okay|yeah)[\\s,]*)?(?:send(?: it| this| that| the message)?|confirm)$|^(?:yes|confirm)$")
-    private val no = Regex("^(?:no|cancel(?: it)?|stop|leave it|forget it|(?:no[\\s,]*)?(?:don't|do not|dont) send(?: it)?)$")
+    private val yes = Regex(
+        "^(?:(?:yes|ok|okay|yeah)[\\s,]*)?(?:send(?: it| this| that| the message)?|confirm)$|^(?:yes|confirm)$|" +
+            "^(?:(?:ಹೌದು|haudu) ?)?(?:ಹೌದು|ಕಳಿಸು|ಕಳುಹಿಸು|ಸೆಂಡ್(?: ಮಾಡು)?|haudu|kalisu|kaluhisu|send maadu)$|" +
+            "^(?:(?:అవును|avunu) ?)?(?:అవును|పంపు|పంపించు|సెండ్(?: చేయి| చెయ్యి)?|avunu|pampu|pampinchu|send cheyi)$|" +
+            "^(?:(?:हाँ|हां|haan) ?)?(?:हाँ|हां|भेजो|भेज दो|सेंड(?: करो)?|haan|bhejo|bhej do|send karo)$|" +
+            "^(?:(?:ஆமா|aama) ?)?(?:ஆமா|ஆம்|அனுப்பு|சென்ட்|செண்ட்|aama|anuppu|send pannu)$",
+    )
+    private val no = Regex(
+        "^(?:no|cancel(?: it)?|stop|leave it|forget it|(?:no[\\s,]*)?(?:don't|do not|dont) send(?: it)?)$|" +
+        "^(?:ಬೇಡ|ಕ್ಯಾನ್ಸಲ್|beda|వద్దు|క్యాన్సిల్|vaddu|नहीं|नही|मत भेजो|कैंसल|nahi|nahin|mat bhejo|வேண்டாம்|கேன்சல்|vendam)$")
     private val alone = Regex("\\bi\\b")
 
-    private fun plain(said: String) = said.trim().trimEnd('.', '!', ',').trim().lowercase()
+    private fun plain(said: String) = said.trim().trimEnd('.', '!', ',', '।').trim().lowercase()
 
     fun isYes(said: String) = yes.matches(plain(said))
     fun isNo(said: String) = no.matches(plain(said))

@@ -76,7 +76,7 @@ class Messages(private val context: Context) {
         // Another command drops the reply; other words replace it.
         // A plain "hello" is not a command: it can be the new wording of the reply.
         val parsed = CommandParser.parse(said)
-        if (parsed !is Command.Unknown && parsed !is Command.Say && parsed != Command.Greet) {
+        if (parsed !is Command.Unknown && parsed !is Command.Say && parsed !is Command.SmallTalk && parsed != Command.Greet) {
             waiting = null
             return null
         }
