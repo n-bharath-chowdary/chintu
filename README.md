@@ -29,6 +29,7 @@ It reads your messages and mail, drafts replies, and sends nothing until you say
 | **Calendar** | What is on today or tomorrow, your next meeting, a new event filled in. |
 | **Phone** | Opens apps and chats, plays music in the app you choose, takes notes. |
 | **Memory** | A page for each person: what you told it about them and what they sent. |
+| **Screen** | As your default assistant: reads what is on screen, summarises it, answers questions about it. |
 | **Voice** | Type, tap to talk, or "Hey Chintu". Can be your default assistant. |
 
 ## Why it is different
@@ -126,6 +127,35 @@ it the app is capped at 100 people, who must click past an "unverified app" warn
 [sign-ins expire after 7 days](https://support.google.com/cloud/answer/15549945). An app password needs none of that.
 </details>
 
+### Reading your screen
+
+Needs **Android 12 or newer** and Chintu as your digital assistant: **Setup → Assistant gesture → Choose assistant
+app**, and leave **Use text from screen** on there. If Chintu already was your assistant before this feature
+arrived, pick another app and then Chintu again. No accessibility service is used.
+
+Call Chintu up over any app with the assistant gesture, then:
+
+- "read the screen", "read this page": read out as written. No model is used.
+- "what's on my screen", "summarise this": your chosen model describes or sums it up.
+- "what does this say about refunds", "what is the total on this screen", "translate this to Hindi".
+
+Also asked from "Hey Chintu", the notification's **Talk** button or a headset button, the panel closes for a
+moment, looks at the app underneath and opens again. That too needs Chintu as your assistant; if it is not,
+Chintu says so.
+
+- Chintu looks only when you ask. Android hands an assistant the screen's text each time you call it up with the
+  gesture; Chintu holds it in memory until the panel closes and never saves or logs it. No picture of the screen
+  is taken.
+- Password fields are skipped, as are lines that look like codes, PINs, passwords or card and account numbers.
+  This is a pattern match, not a guarantee.
+- Only the first 3,500 characters are used.
+- Some apps give little or no text: pictures, videos, games, private tabs, many banking apps and some apps built
+  with their own drawing. Text just outside what you can see may be included.
+- Screen commands are understood in **English** only.
+- If the phone force-stops Chintu (some battery savers do), Android may undo the assistant choice. Pick Chintu
+  again in Setup.
+- It has **not been tried on a real phone** yet.
+
 ### Calling someone
 
 "Call mom" dials the contact saved as mom. If there is none, Chintu asks who you mean: say the name or tap
@@ -161,7 +191,7 @@ and forgetting someone in Chintu does not delete them.
 `previous` · `check my mail` · `what's on my calendar` · `meetings tomorrow` · `next meeting` ·
 `open WhatsApp and Ravi's chat` · `call <name or number>` · `Lakshmi is my mom` · `this is my mom` ·
 `take a note <words>` · `remember llama is my music app` · `what do you remember` · `forget <words>` ·
-`forget everything`. Anything else goes to your chosen model, including "add lunch with Asha tomorrow at 1".
+`forget everything` · `read the screen` · `what's on my screen` · `summarise this`. Anything else goes to your chosen model, including "add lunch with Asha tomorrow at 1".
 
 ## What is sent, and to whom
 
@@ -175,12 +205,15 @@ you saved a key for both. So with both keys saved, expect either company to rece
 | --- | --- |
 | A WhatsApp or SMS message arrives and **Also suggest a reply** is on (off by default) | The text of up to the last **6 messages** shown in that chat notification, **including your own**, marked "Me"/"Them" (each cut at 500 characters), plus fixed instructions (which name the language to reply in) |
 | A message is read to you and your model is **Groq or Gemini**, with **Also suggest a reply** on | That one message (cut at 500 characters), plus fixed instructions, to make the reply buttons. With the on-phone model nothing is sent |
+| You ask about your screen ("what's on my screen", "summarise this", a question about it) and your model is **Groq or Gemini** | The text on that screen, **whatever app it is**, up to 3,500 characters, plus your question and fixed instructions. "Read the screen" sends nothing |
 | You tap **Draft a reply** on a mail | The sender's name, the subject and the text (quoted history and signature removed, at most 2000 characters) |
 | You give a command the built-in rules do not understand | The words of the command and the current date and time |
 | You press **Test** | The word "Hello" |
 
-Nothing else is sent to it. Calendar entries, contacts, phone numbers and your keys are
-never sent to it. Your mail goes only between the phone and Gmail.
+Nothing else is sent to it. Chintu never adds your calendar, contacts, phone numbers or keys to what it sends,
+and your mail goes between the phone and Gmail. The exception is whatever those words are: a screen you ask about
+is sent as it reads, names, numbers and open mail included (less what is listed under
+[Reading your screen](#reading-your-screen)).
 
 - Contact names and numbers are not added to chat drafts, but anything written inside a message is sent.
 - The next two rules apply to the on-phone model too: it is never given these.
@@ -196,7 +229,7 @@ never sent to it. Your mail goes only between the phone and Gmail.
 ## Limits
 
 - **Chintu does not answer, screen or record calls.** Your phone app handles incoming calls.
-- It does not tap buttons inside other apps.
+- It does not tap buttons inside other apps. Screen reading only reads.
 - No automatic email replies, mail notifications, attachments, "reply all", images or voice notes, and it does
   not write a new message for you (it opens the chat; you type).
 - **Testing:** the logic has unit tests and the Gmail code runs against a test mail server, but device behaviour

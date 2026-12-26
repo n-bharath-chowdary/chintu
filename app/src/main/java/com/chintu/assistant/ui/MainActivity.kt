@@ -28,6 +28,7 @@ import androidx.core.view.WindowCompat
 import com.chintu.assistant.reply.Notifier
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
+import com.chintu.assistant.assist.ScreenReading
 import com.chintu.assistant.wake.WakeService
 import kotlin.math.roundToInt
 import com.google.android.material.slider.Slider
@@ -490,10 +491,7 @@ class MainActivity : AppCompatActivity() {
                     "lock Chintu's card in Recents. Names differ between XOS versions.",
                 null, "Open App info",
             ) { openAppInfo() },
-            Step(
-                "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.",
-                getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT), "Choose assistant app",
-            ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
+            assistantStep(),
             Step("Dialing (optional)", "So \"call mom\" dials by itself.", has(Manifest.permission.CALL_PHONE), "Allow calls") {
                 askPermission(Manifest.permission.CALL_PHONE)
             },
@@ -510,6 +508,22 @@ class MainActivity : AppCompatActivity() {
                 askPermission(Manifest.permission.READ_CALENDAR)
             },
         )
+    }
+
+    private fun assistantStep(): Step {
+        val held = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        // Android switches screen reading on when the assistant is chosen, not when Chintu is updated.
+        val stale = held && ScreenReading.supported && !ScreenReading.isOn(this)
+        val screen = when {
+            !ScreenReading.supported -> " Reading your screen needs Android 12 or newer."
+            stale -> " Screen reading is not on yet: choose another app there, then Chintu again."
+            else -> " Then call me up over any app and say \"read the screen\" or \"summarise this\". Keep " +
+                "\"Use text from screen\" on."
+        }
+        return Step(
+            "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.$screen",
+            held && !stale, "Choose assistant app",
+        ) { openFirst(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS), Intent(SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
     }
 
     private fun showSteps() {

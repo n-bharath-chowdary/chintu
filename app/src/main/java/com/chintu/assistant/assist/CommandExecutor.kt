@@ -71,6 +71,7 @@ class CommandExecutor(private val context: Context) {
         is Command.PersonNote -> PeopleBook(context).note(command.who, command.text)?.let { "Noted about $it." }
             ?: "I didn't keep that. Check Remember people on the People screen."
         is Command.Unsupported -> command.reason
+        is Command.Screen -> error("The assistant panel answers these: only it holds the screen")
         is Command.Unknown -> error("Unknown commands are resolved before execution")
     }
 

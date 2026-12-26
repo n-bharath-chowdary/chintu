@@ -78,6 +78,7 @@ class LanguageTest {
         assertTrue("in Kannada written in English letters" in LlmProtocol.replyPrompt(Language.KANNADA))
         assertTrue("in Telugu written in English letters" in LlmProtocol.suggestPrompt(Language.TELUGU))
         assertEquals(LlmProtocol.REPLY_PROMPT, LlmProtocol.replyPrompt(null))
+        assertTrue("in Tamil written in English letters" in com.chintu.assistant.core.ScreenText.prompt(Language.TAMIL))
         val now = LocalDateTime.of(2026, 1, 1, 10, 0)
         assertTrue("\"speak\"" in LlmProtocol.commandPrompt(now, Language.HINDI))
         assertEquals(LlmProtocol.commandPrompt(now), LlmProtocol.commandPrompt(now, Language.ENGLISH))
