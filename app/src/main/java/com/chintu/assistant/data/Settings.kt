@@ -28,6 +28,15 @@ class Settings(context: Context) {
         get() = prefs.getString("music_app", "")!!
         set(value) = prefs.edit().putString("music_app", value).apply()
 
+    var updateChecked: Long
+        get() = prefs.getLong("update_checked", 0)
+        set(value) = prefs.edit().putLong("update_checked", value).apply()
+
+    /** The newest build seen on GitHub. */
+    var newestBuild: Int
+        get() = prefs.getInt("newest_build", 0)
+        set(value) = prefs.edit().putInt("newest_build", value).apply()
+
     /** What you speak to the microphone, as a language tag. */
     var speechLanguage: String
         get() = prefs.getString("speech_language", "en-IN")!!

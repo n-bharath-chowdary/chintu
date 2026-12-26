@@ -74,6 +74,13 @@ With the on-phone model chosen, nothing ever switches to a hosted one.
 
 ## Using it
 
+### Updates
+
+When you open Chintu it asks GitHub whether there is a newer build, at most every few hours. If there is, you get
+a notification and an **Update** button. The first time, Android asks you to let Chintu install apps. It installs
+only an update signed with the same key, and your settings and memory stay. GitHub sees your IP address, as with
+any download. Nothing about you is sent.
+
 ### Messages
 
 A new message appears as a notification with **Read it**, **Reply** and **Type**. By voice:
@@ -141,7 +148,7 @@ and forgetting someone in Chintu does not delete them.
 ## What is sent, and to whom
 
 **On the phone (the default): nothing is sent to a model.** The only connections are the one-time model
-download from Hugging Face, Gmail when you open Mail, and whatever your phone's speech service does.
+download from Hugging Face, the update check and download from GitHub, Gmail when you open Mail, and whatever your phone's speech service does.
 
 **If you choose Groq or Gemini**, this goes to that provider, or to the other one when yours cannot answer and
 you saved a key for both. So with both keys saved, expect either company to receive it:
