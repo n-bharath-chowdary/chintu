@@ -76,6 +76,7 @@
     <com.google.android.material.materialswitch.MaterialSwitch android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/wake_switch" android:minHeight="52dp" android:textSize="16sp" android:text="Wake on &quot;Hey Chintu&quot;" />
     <TextView style="@style/T.Caption" android:text="Keeps the microphone open, so it uses more battery and Android shows the mic dot. The sound is checked on this phone and never saved." android:layout_marginBottom="12dp" />
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/speech_language" style="@style/B.Tonal" android:layout_marginTop="0dp" android:text="I speak" />
+    <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/reply_language" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Chintu replies in" />
     <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/voice_pick" style="@style/B.Tonal" android:layout_marginTop="12dp" android:text="Chintu\'s voice" />
     <TextView style="@style/T.Caption" android:text="Speed" android:layout_marginTop="12dp" />
     <com.google.android.material.slider.Slider android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/voice_speed" android:valueFrom="0.6" android:valueTo="1.6" android:stepSize="0.1" />
@@ -92,6 +93,7 @@
 <LinearLayout style="@style/Panel">
     <TextView style="@style/T.Caption" android:id="@+id/log" android:text="" android:textIsSelectable="true"/>
 </LinearLayout>
+<com.google.android.material.button.MaterialButton android:id="@+id/feedback" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:text="Send feedback" />
 </LinearLayout>
 </ScrollView>
 </FrameLayout>

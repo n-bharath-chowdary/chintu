@@ -15,20 +15,46 @@ import com.chintu.assistant.core.AppMatch
 import com.chintu.assistant.core.AppMatcher
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.Fact
+import com.chintu.assistant.core.Greeting
 import com.chintu.assistant.core.InstalledApp
 import com.chintu.assistant.core.MediaControl
 import com.chintu.assistant.core.People
+import com.chintu.assistant.core.ReplyText
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.mail.MailActivity
 import java.time.ZoneId
 
 /** Carries out a command from the foreground and returns what to say. */
 class CommandExecutor(private val context: Context) {
+    /** Your greeting back, or the question that learns your name first. */
+    fun greet(): Command.Say {
+        val settings = Settings(context)
+        if (settings.userName.isNotEmpty()) return Greeting.hello(settings.userName, settings.replyLanguage)
+        Contacts.drop()
+        askedName = System.currentTimeMillis()
+        return Command.Say(Greeting.ASK_NAME)
+    }
+
+    /** The words after "What's your name?". Null when that wasn't asked or they aren't a name. */
+    fun nameAnswer(said: String): String? {
+        val asked = askedName
+        askedName = 0
+        if (System.currentTimeMillis() - asked > NAME_WAIT_MS) return null
+        if (ReplyText.isNo(said)) return "Okay."
+        val name = Greeting.name(said) ?: return null
+        Settings(context).userName = name
+        return "Oh, hi $name. How can I help you?"
+    }
+
     fun execute(command: Command): String = when (command) {
         is Command.OpenApp -> open(command.name)
         is Command.PlayMusic -> play(command.query, command.app)
         is Command.Control -> control(command.control)
         is Command.Say -> command.text
+        Command.Greet -> greet().text
+        is Command.SetLanguage -> command.who?.let { PeopleBook(context).setLanguage(it, command.language) }
+            ?: speakIn(command)
+        is Command.MyName -> "Nice to meet you, ${command.name}.".also { Settings(context).userName = command.name }
         is Command.Agenda -> CalendarReader(context).describe(command.day)
         is Command.AddEvent -> addEvent(command)
         Command.CheckMail -> start(Intent(context, MailActivity::class.java), "Opening your mail", "Couldn't open mail.")
@@ -46,6 +72,11 @@ class CommandExecutor(private val context: Context) {
             ?: "I didn't keep that. Check Remember people on the People screen."
         is Command.Unsupported -> command.reason
         is Command.Unknown -> error("Unknown commands are resolved before execution")
+    }
+
+    private fun speakIn(command: Command.SetLanguage): String {
+        Settings(context).replyLanguage = command.language
+        return "Okay, I'll talk to you in ${command.language.label}."
     }
 
     private fun addEvent(event: Command.AddEvent): String {
@@ -102,7 +133,17 @@ class CommandExecutor(private val context: Context) {
             settings.aliases = emptyMap()
             settings.numbers = emptyMap()
             settings.musicApp = ""
+            settings.userName = ""
+            settings.replyLanguage = null
             PeopleBook(context).clear()
+            return "Forgotten."
+        }
+        if (what.equals("my name", ignoreCase = true)) {
+            settings.userName = ""
+            return "Forgotten."
+        }
+        if (what.equals("my language", ignoreCase = true)) {
+            settings.replyLanguage = null
             return "Forgotten."
         }
         val kept = settings.notes.filterNot { what.lowercase() in it.lowercase() }
@@ -194,6 +235,8 @@ class CommandExecutor(private val context: Context) {
     }
 
     private companion object {
+        const val NAME_WAIT_MS = 60_000L
+        var askedName = 0L
         val MUSIC_APPS = mapOf(
             "spotify" to "com.spotify.music",
             "youtube music" to "com.google.android.apps.youtube.music",

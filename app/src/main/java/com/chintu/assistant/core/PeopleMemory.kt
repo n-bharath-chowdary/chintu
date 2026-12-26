@@ -8,7 +8,14 @@ import java.security.MessageDigest
  * rules, so nothing here is invented by a model.
  */
 class PeopleMemory(private val folder: File) {
-    data class Page(val name: String, val notes: List<String> = emptyList(), val log: List<String> = emptyList()) {
+    data class Page(
+        val name: String,
+        val notes: List<String> = emptyList(),
+        val log: List<String> = emptyList(),
+        val language: Language? = null,
+        /** You said which language; what they write no longer changes it. */
+        val told: Boolean = false,
+    ) {
         /** Other known names become [[links]], as Obsidian reads them. */
         fun markdown(links: Collection<String> = emptyList()): String {
             val others = links.filter { it.length > 2 && !it.equals(name, ignoreCase = true) }.sortedByDescending { it.length }
@@ -16,7 +23,9 @@ class PeopleMemory(private val folder: File) {
                 ?.let { list -> Regex("(?<![\\p{L}\\[])(${list.joinToString("|") { Regex.escape(it) }})(?![\\p{L}\\]])") }
             fun linked(line: String) = pattern?.replace(line) { "[[${it.value}]]" } ?: line
             return buildString {
-                append("# $name\n\n## Notes\n")
+                append("# $name\n\n")
+                language?.let { append(LANGUAGE).append(it.label).append(if (told) TOLD else "").append("\n\n") }
+                append("## Notes\n")
                 notes.forEach { append("- ${linked(it)}\n") }
                 append("\n## Said\n")
                 log.forEach { append("- ${linked(it)}\n") }
@@ -34,7 +43,9 @@ class PeopleMemory(private val folder: File) {
         val name = lines.firstOrNull()?.removePrefix("# ")?.takeIf { it.isNotBlank() } ?: return null
         val said = lines.indexOf("## Said").let { if (it < 0) lines.size else it }
         fun items(part: List<String>) = part.filter { it.startsWith("- ") }.map { it.drop(2) }
-        return Page(name, items(lines.take(said)), items(lines.drop(said)))
+        val line = lines.take(said).takeWhile { !it.startsWith("## ") }.firstOrNull { it.startsWith(LANGUAGE) }
+        val language = line?.let { Language.named(it.removePrefix(LANGUAGE).removeSuffix(TOLD)) }
+        return Page(name, items(lines.take(said)), items(lines.drop(said)), language, line?.endsWith(TOLD) == true)
     }
 
     fun read(name: String): Page? = synchronized(LOCK) { file(name).takeIf { it.exists() }?.let { parse(it.readText()) } }
@@ -61,12 +72,19 @@ class PeopleMemory(private val folder: File) {
         page.copy(log = (page.log + "$time $who: ${oneLine(text)}").takeLast(MAX_LOG))
     }
 
+    /** [told] is your own word for it; otherwise it is what their messages show, which never overrides yours. */
+    fun language(name: String, language: Language, told: Boolean) = change(name) { page ->
+        if (page.told && !told) page else page.copy(language = language, told = told)
+    }
+
     fun forget(name: String): Boolean = synchronized(LOCK) { file(name).delete() }
 
     fun clear() = synchronized(LOCK) { folder.listFiles().orEmpty().forEach { it.delete() } }
 
     companion object {
         private val LOCK = Any()
+        private const val LANGUAGE = "Language: "
+        private const val TOLD = " (you told me)"
         const val MAX_NOTES = 200
         const val MAX_LOG = 300
         private const val MAX_LINE = 500

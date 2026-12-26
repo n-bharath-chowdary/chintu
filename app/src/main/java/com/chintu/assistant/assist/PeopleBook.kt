@@ -8,7 +8,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.MediaStore
+import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.People
+import com.chintu.assistant.core.PersonMatch
 import com.chintu.assistant.core.PeopleMemory
 import com.chintu.assistant.core.SensitiveFilter
 import com.chintu.assistant.data.Settings
@@ -31,6 +33,27 @@ class PeopleBook(private val context: Context) {
     fun said(name: String, who: String, text: String) {
         if (!settings.rememberPeople || text.isBlank() || SensitiveFilter.isSensitive(text)) return
         memory.said(name, who, text, time())
+        // Their page notes which language they write to you in.
+        val language = if (who == "them") Language.detect(text) else null
+        if (language != null && language != Language.ENGLISH) memory.language(name, language, told = false)
+    }
+
+    /** "Ravi speaks Kannada". Returns what to say. */
+    fun setLanguage(spoken: String, language: Language): String {
+        if (!settings.rememberPeople) return "Turn on Remember people first, on the People screen."
+        val several = People.match(spoken, memory.names() + contacts()) as? PersonMatch.Several
+        if (several != null && find(spoken) == null) return "Which one: ${several.names.take(4).joinToString(", ")}?"
+        val name = find(spoken) ?: spoken.trim().removePrefix("my ").replaceFirstChar { it.uppercase() }
+        memory.language(name, language, told = true)
+        return "Okay, replies to $name will be in ${language.label}."
+    }
+
+    /** The language to draft a reply to this message in; null matches the message. */
+    fun replyLanguage(name: String, message: String): Language? {
+        val pages = pages(name)
+        val told = pages.firstOrNull { it.told }?.language
+        val heard = pages.firstNotNullOfOrNull { it.language }
+        return Language.forReply(told, message, heard, settings.replyLanguage)
     }
 
     /** Files a remembered sentence under whoever it is about, and says who that was. */
