@@ -37,6 +37,13 @@ class LlmClient(private val context: Context) {
         throw failure!!
     }
 
+    /** Who may receive text with the chosen hosted model: it, and the other one if you saved its key. */
+    fun hostedNames(): String {
+        val secrets = SecretStore(context)
+        val order = LlmProtocol.fallbackOrder(Settings(context).provider, { secrets.has(it.name) }, false)
+        return order[0].label + order.drop(1).joinToString("") { " (or ${it.label} when it can't answer)" }
+    }
+
     /** One model, with no fallback. */
     fun ask(provider: Provider, system: String, user: String, maxTokens: Int, hasBackup: Boolean = false): String {
         val settings = Settings(context)

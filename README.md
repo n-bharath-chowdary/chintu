@@ -95,13 +95,18 @@ Several messages from one person are read together, as everything you haven't an
 suggested reply answers all of them. Chintu reads your words back, with the name, and sends only when you say
 **send**. When a message is read, reply buttons appear under it and **a tap sends at once**.
 
-**Also suggest a reply** (on the Replies tab) writes a reply as soon as a message arrives, with Chintu closed, and
-puts it on the alert. It is **on by default with the on-phone model**, where nothing leaves the phone, and **off
-until you switch it on with Groq or Gemini**. Setup shows a step for it when it is off. Writing on
-the phone takes some battery and memory for each message, and the reply appears a little after the alert. If the
-phone stops apps in the background, also do the battery and autostart steps in Setup.
+**Also suggest a reply** (on the Replies tab) writes a reply as soon as a message arrives, with Chintu closed. A
+few seconds later the alert drops down again as "Reply to Ravi" with the reply in it. It is **on by default with
+the on-phone model**, where nothing leaves the phone. With **Groq or Gemini** it is off until you tap the button
+that says what is sent, on the home screen or on the alert. When a reply can't be written, the alert and the home
+screen say why, and Chintu tries again when you next unlock the phone. Writing on the phone takes some battery
+and memory for each message.
 
 A message that arrives while the phone is locked shows only who wrote, until you unlock. Group chats are ignored.
+
+**No reply on a message?** Every alert Chintu passes over is listed under **Activity** at the bottom of Setup with
+the reason, never its words. If WhatsApp's own alert says only "1 new message", it is hiding the text: turn on
+*Show content in notifications* in WhatsApp's App lock setting.
 
 ### Your name and language
 

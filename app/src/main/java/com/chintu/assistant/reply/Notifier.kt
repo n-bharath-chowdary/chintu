@@ -11,7 +11,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
-import com.chintu.assistant.core.Contact
+import com.chintu.assistant.assist.PeopleBook
+import com.chintu.assistant.data.Settings
+import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.ui.MainActivity
 import java.util.concurrent.ConcurrentHashMap
 
@@ -47,23 +49,48 @@ object Notifier {
         return PendingIntent.getBroadcast(context, id(conversation), intent, flags)
     }
 
-    /** A new chat message, on screen. [suggestion] is a reply you may send with a tap. */
+    /**
+     * What someone sent, on screen, with the suggested reply once it is written. [quiet] changes an alert in
+     * place; otherwise it drops down over other apps, which a reply that is ready does too: in the closed-up alert
+     * the first line is all you see.
+     */
     fun message(
-        context: Context, conversation: String, contact: Contact, incoming: List<String>,
-        suggestion: String? = null, noted: String? = null, quiet: Boolean = suggestion != null,
-    ) {
+        context: Context, conversation: String, pending: Pending, quiet: Boolean = false,
         // Arriving on a locked phone, it carries no words at all, whatever the phone's own privacy setting.
-        val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        val words = if (locked) "Tap Read it" else incoming.last()
-        val every = if (locked) words else incoming.joinToString("\n")
-        val count = if (incoming.size > 1) ", ${incoming.size} messages" else ""
-        val idea = suggestion.takeUnless { locked }
+        locked: Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+    ) {
         if (locked) hidden.add(conversation) else hidden.remove(conversation)
-        val shown = every + noted?.takeUnless { locked }?.let { "\nYou noted: $it" }.orEmpty()
+        val contact = pending.contact
+        val texts = pending.lines.map { it.text }
+        val idea = pending.draft
+        val settings = Settings(context)
+        // Only you can decide that messages go to a hosted model, so the alert asks.
+        val offer = idea == null && settings.hostedReplyUndecided
+        val count = if (texts.size > 1) ", ${texts.size} messages" else ""
+        val ready = if (idea != null) ", reply ready" else ""
+        val first = when {
+            locked -> if (idea != null) "Unlock to see it and the reply" else "Tap Read it"
+            idea != null -> idea
+            else -> texts.last()
+        }
+        val every = if (locked) first else listOfNotNull(
+            texts.joinToString("\n"),
+            PeopleBook(context).brief(contact.name)?.let { "You noted: $it" },
+            idea?.let { "\nReply: $it" },
+            pending.note?.let { "\n$it" },
+            if (offer) "\nWant a reply written here? The button sends the messages you haven't answered and the last " +
+                "few of the chat to ${LlmClient(context).hostedNames()}, now and for new messages." else null,
+        ).joinToString("\n")
         val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_chintu)
-            .setContentTitle("${contact.name} (${contact.channel.label})$count")
-            .setContentText(words)
+            // Short, so the reply still fits beside it on one line.
+            .setContentTitle(if (idea != null) "Reply to ${contact.name}" else "${contact.name} (${contact.channel.label})$count")
+            // Its own group, or Android folds several people's alerts into one and cuts the replies off.
+            .setGroup(conversation)
+            .setContentText(first)
+            // Stays in view while the phone groups or closes up the alert.
+            .setSubText(pending.note?.substringBefore(':').takeUnless { locked })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(every))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -73,20 +100,19 @@ object Notifier {
             .setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL_MESSAGES)
                     .setSmallIcon(R.drawable.ic_chintu)
-                    .setContentTitle("Message from ${contact.name}")
+                    .setContentTitle("Message from ${contact.name}$ready")
                     .setContentText("Unlock and tap Read it")
                     .build(),
             )
             .setOnlyAlertOnce(quiet)
-        if (idea != null) {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$shown\n\nSuggested: $idea"))
-                .addAction(0, "Send suggestion", action(context, conversation, ReplyActionReceiver.SEND, false))
-        } else {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText(shown))
+        if (idea != null && !locked) {
+            builder.addAction(0, "Send suggestion", action(context, conversation, ReplyActionReceiver.SEND, false))
         }
         builder.addAction(0, "Read it", talk(context, conversation, AssistActivity.ACTION_READ))
             .addAction(0, "Reply", talk(context, conversation, AssistActivity.ACTION_REPLY))
-        if (idea == null) {
+        if (offer && !locked) {
+            builder.addAction(0, "Write with ${settings.provider.label}", action(context, conversation, ReplyActionReceiver.ALLOW, false))
+        } else if (idea == null || locked) {
             builder.addAction(
                 NotificationCompat.Action.Builder(0, "Type", action(context, conversation, ReplyActionReceiver.EDIT, true))
                     .addRemoteInput(RemoteInput.Builder(EDIT_KEY).setLabel("Your reply").build())
@@ -97,17 +123,15 @@ object Notifier {
         post(context, id(conversation), builder.build())
     }
 
-    /** The phone was unlocked: alerts that came while it was locked now show their words and the suggestion. */
-    fun reveal(context: Context, brief: (String) -> String?) {
+    /** The phone was unlocked: alerts that came while it was locked now show their words and the reply. */
+    fun reveal(context: Context) {
         val showing = context.getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }.toSet()
-        for (conversation in hidden.toList()) {
-            hidden.remove(conversation)
-            val pending = PendingReplies.get(conversation) ?: continue
-            if (id(conversation) !in showing) continue
-            message(
-                context, conversation, pending.contact, pending.lines.map { it.text }, pending.draft,
-                brief(pending.contact.name), quiet = true,
-            )
+        val waiting = hidden.toList().mapNotNull { key -> PendingReplies.get(key)?.let { key to it } }
+            .filter { id(it.first) in showing }.sortedBy { it.second.at }
+        hidden.clear()
+        waiting.forEachIndexed { index, (conversation, pending) ->
+            // Only the newest one drops down.
+            message(context, conversation, pending, quiet = index < waiting.lastIndex || pending.draft == null, locked = false)
         }
     }
 
@@ -153,7 +177,7 @@ object Notifier {
         val manager = context.getSystemService(NotificationManager::class.java)
         // Without the permission Android drops the post silently, so record why nothing appeared.
         if (!manager.areNotificationsEnabled()) {
-            com.chintu.assistant.data.Settings(context).log("Allow Chintu notifications: a draft or notice could not be shown.")
+            Settings(context).log("Allow Chintu notifications: a draft or notice could not be shown.")
             return
         }
         manager.notify(id, notification)

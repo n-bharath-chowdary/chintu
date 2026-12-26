@@ -16,7 +16,13 @@ class ReplyActionReceiver : BroadcastReceiver() {
             Notifier.cancel(context, conversation)
             return
         }
-        val pending = PendingReplies.remove(conversation)
+        if (intent.action == ALLOW) {
+            // The button names the company the messages go to.
+            Settings(context).suggestReplies = true
+            ReplyListenerService.write(conversation)
+            return
+        }
+        val pending = PendingReplies.get(conversation)
         val text = if (intent.action == EDIT) {
             RemoteInput.getResultsFromIntent(intent)?.getCharSequence(Notifier.EDIT_KEY)?.toString()?.trim()
         } else {
@@ -26,6 +32,7 @@ class ReplyActionReceiver : BroadcastReceiver() {
             Notifier.info(context, conversation, "Not sent", "This draft expired. Reply in the messaging app.")
             return
         }
+        PendingReplies.remove(conversation)
         try {
             pending.handle.send(context, text)
             PendingReplies.rememberSent(conversation, text)
@@ -41,6 +48,7 @@ class ReplyActionReceiver : BroadcastReceiver() {
     companion object {
         const val SEND = "com.chintu.assistant.SEND"
         const val EDIT = "com.chintu.assistant.EDIT"
+        const val ALLOW = "com.chintu.assistant.ALLOW_HOSTED_REPLIES"
         const val DISMISS = "com.chintu.assistant.DISMISS"
     }
 }
