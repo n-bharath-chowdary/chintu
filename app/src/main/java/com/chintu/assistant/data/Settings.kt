@@ -3,14 +3,12 @@ package com.chintu.assistant.data
 import android.content.Context
 import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.Provider
-import com.chintu.assistant.llm.ModelStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class Settings(context: Context) {
-    private val app = context.applicationContext
-    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var provider: Provider
         get() = Provider.entries.firstOrNull { it.name == prefs.getString("provider", null) } ?: Provider.LOCAL
@@ -24,7 +22,7 @@ class Settings(context: Context) {
     /**
      * Also have the model write a reply to each message as it arrives. Sending one still takes your tap. Kept
      * apart for the on-phone model, where it is on by default because nothing leaves the phone, and the hosted
-     * ones, where it stays off until you switch it on. A phone short of memory starts with it off.
+     * ones, where it stays off until you switch it on.
      */
     var suggestReplies: Boolean
         get() = if (provider == Provider.LOCAL) {
@@ -32,7 +30,7 @@ class Settings(context: Context) {
             when {
                 prefs.contains(SUGGEST_LOCAL) -> prefs.getBoolean(SUGGEST_LOCAL, false)
                 prefs.contains(SUGGEST) -> prefs.getBoolean(SUGGEST, false)
-                else -> !ModelStore(app).lowMemoryPhone
+                else -> true
             }
         } else {
             prefs.getBoolean(SUGGEST, false)

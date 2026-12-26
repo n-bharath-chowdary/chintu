@@ -97,8 +97,9 @@ suggested reply answers all of them. Chintu reads your words back, with the name
 
 **Also suggest a reply** (on the Replies tab) writes a reply as soon as a message arrives, with Chintu closed, and
 puts it on the alert. It is **on by default with the on-phone model**, where nothing leaves the phone, and **off
-until you switch it on with Groq or Gemini**. It starts off on phones with less than about 6 GB of RAM. Writing
-on the phone takes some battery for each message, and the reply appears a little after the alert.
+until you switch it on with Groq or Gemini**. Setup shows a step for it when it is off. Writing on
+the phone takes some battery and memory for each message, and the reply appears a little after the alert. If the
+phone stops apps in the background, also do the battery and autostart steps in Setup.
 
 A message that arrives while the phone is locked shows only who wrote, until you unlock. Group chats are ignored.
 

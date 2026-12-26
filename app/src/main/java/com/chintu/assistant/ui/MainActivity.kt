@@ -152,6 +152,7 @@ class MainActivity : AppCompatActivity() {
             settings.provider = buttons.entries.first { it.value == id }.key
             // Each kind of model has its own answer to this.
             find<MaterialSwitch>(R.id.draft_switch).isChecked = settings.suggestReplies
+            showSteps()
             text(R.id.test_result, "")
             showProvider()
             showModel()
@@ -319,7 +320,10 @@ class MainActivity : AppCompatActivity() {
         // Only your own tap counts: it also changes by itself when you choose another kind of model.
         find<MaterialSwitch>(R.id.draft_switch).apply {
             isChecked = settings.suggestReplies
-            setOnClickListener { settings.suggestReplies = isChecked }
+            setOnClickListener {
+                settings.suggestReplies = isChecked
+                showSteps()
+            }
         }
         click(R.id.music_app) { chooseMusicApp() }
         setUpVoice()
@@ -488,6 +492,18 @@ class MainActivity : AppCompatActivity() {
                 notifications.isNotificationListenerAccessGranted(ComponentName(this, ReplyListenerService::class.java)),
                 "Open notification access",
             ) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            Step(
+                "Replies ready before you open Chintu",
+                "A reply is written when a message arrives and waits on the alert for your tap. " +
+                    if (settings.provider == Provider.LOCAL) "It is written on this phone."
+                    else "For this, ${settings.provider.label} (or a backup model) is sent the messages you haven't " +
+                        "answered and the last few of that chat.",
+                settings.suggestReplies, "Turn on",
+            ) {
+                settings.suggestReplies = true
+                find<MaterialSwitch>(R.id.draft_switch).isChecked = true
+                showSteps()
+            },
             Step("Microphone", "Listens only after you tap.", has(Manifest.permission.RECORD_AUDIO), "Allow microphone") {
                 askPermission(Manifest.permission.RECORD_AUDIO)
             },
