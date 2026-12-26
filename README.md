@@ -76,7 +76,7 @@ With the on-phone model chosen, nothing ever switches to a hosted one.
 
 ### Updates
 
-When you open Chintu it asks GitHub whether there is a newer build, at most every few hours. If there is, you get
+When you open Chintu it asks GitHub whether there is a newer build, at most every half hour. If there is, you get
 a notification and an **Update** button. The first time, Android asks you to let Chintu install apps. It installs
 only an update signed with the same key, and your settings and memory stay. GitHub sees your IP address, as with
 any download. Nothing about you is sent.
