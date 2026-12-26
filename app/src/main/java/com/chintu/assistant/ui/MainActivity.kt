@@ -44,6 +44,7 @@ import com.chintu.assistant.llm.ModelStore
 import com.chintu.assistant.mail.MailActivity
 import com.chintu.assistant.reply.ReplyListenerService
 import com.chintu.assistant.service.KeepAliveService
+import com.chintu.assistant.update.Updater
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -92,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         KeepAliveService.sync(this)
         refresh()
+        Updater.check(this)
     }
 
     override fun onPause() {
