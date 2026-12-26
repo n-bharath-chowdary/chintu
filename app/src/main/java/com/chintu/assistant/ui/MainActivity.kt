@@ -33,6 +33,7 @@ import com.chintu.assistant.wake.WakeService
 import kotlin.math.roundToInt
 import com.google.android.material.slider.Slider
 import com.chintu.assistant.assist.Speaker
+import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.LocalModelSpec
@@ -45,6 +46,7 @@ import com.chintu.assistant.llm.ModelStore
 import com.chintu.assistant.mail.MailActivity
 import com.chintu.assistant.reply.ReplyListenerService
 import com.chintu.assistant.service.KeepAliveService
+import com.chintu.assistant.update.Updater
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -93,6 +95,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         KeepAliveService.sync(this)
         refresh()
+        Updater.check(this)
     }
 
     override fun onPause() {
@@ -325,14 +328,30 @@ class MainActivity : AppCompatActivity() {
 
     private fun setUpVoice() {
         val languages = listOf(
-            "en-IN" to "English (India)", "en-US" to "English (US)", "en-GB" to "English (UK)", "hi-IN" to "Hindi",
-            "te-IN" to "Telugu", "ta-IN" to "Tamil", "kn-IN" to "Kannada", "ml-IN" to "Malayalam",
-        )
+            "en-IN" to "English (India)", "en-US" to "English (US)", "en-GB" to "English (UK)",
+        ) + Language.entries.filter { it != Language.ENGLISH }.map { it.tag to it.label }
         fun showLanguage() = text(
             R.id.speech_language,
             "I speak: " + (languages.firstOrNull { it.first == settings.speechLanguage }?.second ?: settings.speechLanguage),
         )
         showLanguage()
+        val replies = listOf<Language?>(null) + Language.entries
+        fun named(language: Language?) = language?.label ?: "the message's language"
+        fun showReplies() = text(R.id.reply_language, "Chintu replies in: " + named(settings.replyLanguage))
+        showReplies()
+        click(R.id.reply_language) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Reply in which language?")
+                .setSingleChoiceItems(
+                    replies.map { it?.label ?: "Match the message" }.toTypedArray(),
+                    replies.indexOf(settings.replyLanguage),
+                ) { dialog, which ->
+                    settings.replyLanguage = replies[which]
+                    showReplies()
+                    dialog.dismiss()
+                }
+                .show()
+        }
         click(R.id.speech_language) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("What do you speak?")
@@ -382,9 +401,22 @@ class MainActivity : AppCompatActivity() {
             addOnChangeListener { _, v, _ -> settings.voicePitch = v }
         }
         click(R.id.voice_test) { sample() }
+        click(R.id.feedback) { feedback() }
     }
 
     private fun sample() = Speaker.speak(this, "Hi, I'm Chintu. Shall I play your music?")
+
+    /** Opens a new issue in your browser; nothing is sent until you press submit there. */
+    private fun feedback() {
+        val about = "\n\n---\nChintu ${packageManager.getPackageInfo(packageName, 0).versionName}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}"
+        val page = Uri.parse("https://github.com/n-bharath-chowdary/chintu/issues/new")
+            .buildUpon().appendQueryParameter("title", "Feedback: ").appendQueryParameter("body", about).build()
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, page))
+        } catch (e: ActivityNotFoundException) {
+            toast("No browser to open the feedback page.")
+        }
+    }
 
     private fun chooseMusicApp() {
         val apps = packageManager

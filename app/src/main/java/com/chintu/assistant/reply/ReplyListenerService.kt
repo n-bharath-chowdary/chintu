@@ -106,9 +106,11 @@ class ReplyListenerService : NotificationListenerService() {
     private fun suggest(conversation: String, signature: String, history: List<ChatLine>) {
         // A newer message has replaced this one; suggest only for the latest.
         if (PendingReplies.get(conversation)?.signature != signature) return
+        val waiting = PendingReplies.get(conversation) ?: return
+        val language = PeopleBook(this).replyLanguage(waiting.contact.name, waiting.text)
         val reply = try {
             LlmProtocol.cleanReply(LlmClient(this)
-                .complete(LlmProtocol.REPLY_PROMPT, LlmProtocol.transcript(history), LlmProtocol.REPLY_TOKENS))
+                .complete(LlmProtocol.replyPrompt(language), LlmProtocol.transcript(history), LlmProtocol.REPLY_TOKENS))
         } catch (e: LlmException) {
             settings.log("No reply suggested: ${e.message}")
             return

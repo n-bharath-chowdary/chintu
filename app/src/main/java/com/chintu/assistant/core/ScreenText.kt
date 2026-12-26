@@ -36,6 +36,10 @@ object ScreenText {
             "answer is not there, say you can't see it. Answer in the request's language, under 80 words, plain " +
             "text, no markdown."
 
+    /** [PROMPT], answered in the language Chintu uses with you when you have chosen one. */
+    fun prompt(language: Language?): String =
+        if (language == null) PROMPT else PROMPT.replace("in the request's language", language.inWords)
+
     fun request(ask: ScreenAsk, said: String, page: ScreenPage): String {
         val request = when (ask) {
             ScreenAsk.SUMMARY -> "Summarise the screen in two or three short sentences."

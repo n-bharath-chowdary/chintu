@@ -58,7 +58,12 @@ class PeopleActivity : AppCompatActivity() {
     }
 
     /** The page as the screen shows it: headings and lines, without the Markdown marks. */
-    private fun readable(page: String): String = page.split("\n## ").drop(1)
+    private fun readable(page: String): String = (
+        page.lines().filter { it.startsWith("Language: ") }.distinct().joinToString("\n") + "\n\n" +
+            sections(page)
+        ).trim()
+
+    private fun sections(page: String): String = page.split("\n## ").drop(1)
         .map { section -> section.lines().first() to section.lines().filter { it.startsWith("- ") } }
         .filter { it.second.isNotEmpty() }
         .joinToString("\n\n") { (title, lines) -> title + "\n" + lines.joinToString("\n") { "• " + it.drop(2) } }
