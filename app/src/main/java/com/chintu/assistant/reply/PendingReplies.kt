@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Contact
+import com.chintu.assistant.core.Timing
 import com.chintu.assistant.core.Unread
 import java.util.concurrent.ConcurrentHashMap
 
@@ -46,6 +47,7 @@ data class Pending(
     val seen: Boolean = false,
     /** The chat as the model is given it, to write the reply or try again. */
     val history: List<ChatLine> = emptyList(),
+    val timing: Timing? = null,
     /** What is happening with the suggested reply, for the alert: being written, or why there is none. */
     val note: String? = null,
 ) {
@@ -68,6 +70,11 @@ object PendingReplies {
 
     fun seen(conversation: String) {
         byConversation.computeIfPresent(conversation) { _, pending -> pending.copy(seen = true) }
+    }
+
+    /** The messaging app shows it again, as when it takes an alert away only to replace it. */
+    fun showing(conversation: String) {
+        byConversation.computeIfPresent(conversation) { _, pending -> pending.copy(seen = false) }
     }
 
     /** Changes what is waiting, unless a newer message has replaced it. */

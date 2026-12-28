@@ -218,7 +218,7 @@ class MainActivity : AppCompatActivity() {
         )
         // What happens when the chosen one can't answer, so it is said where the choice is made.
         val backups = LlmProtocol.fallbackOrder(provider, { secrets.has(it.name) }, model.isReady).drop(1)
-        val backup = if (backups.isEmpty()) "" else " If it can't answer, Chintu uses " +
+        val backup = if (backups.isEmpty()) "" else " If it can't answer or is slow, Chintu also asks " +
             backups.joinToString(", then ") {
                 when (it) {
                     Provider.LOCAL -> "the model on this phone"

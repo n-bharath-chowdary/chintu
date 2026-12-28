@@ -3,6 +3,7 @@ package com.chintu.assistant.llm
 import android.content.Context
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.core.Relay
 import com.chintu.assistant.data.Settings
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
@@ -60,7 +61,9 @@ object LocalModel {
     }
 
     @Synchronized
-    fun complete(context: Context, system: String, user: String, maxTokens: Int): String {
+    fun complete(context: Context, system: String, user: String, maxTokens: Int, wanted: () -> Boolean = { true }): String {
+        // It may have waited here for an earlier answer to be finished.
+        if (!wanted()) throw LlmException(Relay.REPLACED)
         val store = ModelStore(context)
         // Asking for the state also starts the check of a download that finished while the app was closed.
         when (store.state()) {

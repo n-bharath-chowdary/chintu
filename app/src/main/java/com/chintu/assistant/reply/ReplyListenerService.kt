@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -25,16 +26,22 @@ import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.PlainAlert
 import com.chintu.assistant.core.SensitiveFilter
+import com.chintu.assistant.core.Timing
 import com.chintu.assistant.core.Unread
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.service.KeepAliveService
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
 class ReplyListenerService : NotificationListenerService() {
-    private val worker = Executors.newSingleThreadScheduledExecutor()
+    // Several at once, so a reply being written never holds up the one for a newer message.
+    private val worker = Executors.newScheduledThreadPool(WRITERS)
     private val settings by lazy { Settings(this) }
 
     private val unlocked = object : BroadcastReceiver() {
@@ -167,7 +174,10 @@ class ReplyListenerService : NotificationListenerService() {
         val signature = signature(last.timestamp, text)
         if (settings.wasHandled(signature)) {
             // Already shown to you. After a restart, only the reply button is taken up again, silently.
-            if (!catchingUp || PendingReplies.get(conversation) != null) return skip("already shown to you")
+            if (!catchingUp || PendingReplies.get(conversation) != null) {
+                if (PendingReplies.get(conversation)?.signature == signature) PendingReplies.showing(conversation)
+                return skip("already shown to you")
+            }
             if (last.timestamp <= PendingReplies.answeredAt(conversation)) return skip("already answered")
         } else {
             // The time is when it was sent: a phone saving battery may only be given it hours later.
@@ -216,14 +226,18 @@ class ReplyListenerService : NotificationListenerService() {
         val earlier = style.messages.dropLastWhile { !fromMe(it) }
             .map { ChatLine(fromMe(it), it.text?.toString().orEmpty()) }
         val suggest = isNew && settings.suggestReplies
+        val timing = Timing(last.timestamp, sbn.postTime, now)
         val pending = Pending(
             contact, handle, signature, lines, now,
             history = earlier + lines.map { ChatLine(false, it.text) },
+            timing = timing,
             note = if (suggest) WRITING else null,
         )
         PendingReplies.put(conversation, pending)
         if (!isNew) return
         Notifier.message(this, conversation, pending)
+        val delay = timing.late(channel.label)?.let { " $it" }.orEmpty()
+        settings.log("Showed a message from $name: ${timing.told(channel.label)}.$delay")
         if (suggest) writeSoon(conversation, signature, PAUSE_MS)
     }
 
@@ -315,8 +329,11 @@ class ReplyListenerService : NotificationListenerService() {
             .apply { setReferenceCounted(false) }
         awake.acquire(AWAKE_MS)
         // People often send a thought in pieces: wait a moment so the reply is written once, for all of them.
+        val due = SystemClock.elapsedRealtime() + pause
         worker.schedule({
             try {
+                val heldUp = SystemClock.elapsedRealtime() - due
+                if (heldUp > HELD_MS) settings.log("The phone paused Chintu for ${heldUp / 1000} s. Allow autostart and unrestricted battery.")
                 // An earlier draft may have used up the time.
                 awake.acquire(AWAKE_MS)
                 suggest(conversation, signature)
@@ -324,8 +341,6 @@ class ReplyListenerService : NotificationListenerService() {
                 // Anything else would be swallowed by the executor, and the alert would say "writing" for good.
                 explain(conversation, signature, "Chintu failed: ${e.javaClass.simpleName} ${e.message.orEmpty().take(120)}")
             } finally {
-                settings.writingReply = false
-                busy = false
                 awake.release()
             }
         }, pause, TimeUnit.MILLISECONDS)
@@ -341,30 +356,49 @@ class ReplyListenerService : NotificationListenerService() {
             return
         }
         val started = System.currentTimeMillis()
+        fun wanted() = PendingReplies.get(conversation)?.signature == signature
+        val timing = waiting.timing?.told(waiting.contact.channel.label)
         settings.writingReply = true
-        busy = true
+        writing.incrementAndGet()
         val language = PeopleBook(this).replyLanguage(waiting.contact.name, waiting.text)
-        val reply = try {
-            LlmProtocol.cleanReply(LlmClient(this)
-                .complete(LlmProtocol.replyPrompt(language), LlmProtocol.transcript(waiting.history), LlmProtocol.REPLY_TOKENS))
-                .ifEmpty { throw LlmException("The model returned an empty answer.") }
+        val client = LlmClient(this)
+        val answer = try {
+            client.answer(
+                LlmProtocol.replyPrompt(language), LlmProtocol.transcript(waiting.history), LlmProtocol.REPLY_TOKENS,
+                LlmClient.REPLY_PATIENCE_MS, ::wanted,
+            )
         } catch (e: LlmException) {
             explain(conversation, signature, e.message!!)
             return
+        } finally {
+            if (writing.decrementAndGet() == 0) settings.writingReply = false
         }
+        val reply = LlmProtocol.cleanReply(answer.text)
+        if (reply.isEmpty()) return explain(conversation, signature, "The model returned an empty answer.")
         settings.replyTrouble = ""
         val pending = PendingReplies.update(conversation, signature) { it.copy(draft = reply, note = null) } ?: return
-        settings.log("A reply to ${pending.contact.name} was ready in ${(System.currentTimeMillis() - started) / 1000} s.")
-        Notifier.message(this, conversation, pending)
+        val clock = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+        val why = answer.why.joinToString("") { " $it" }
+        settings.log(
+            "Reply to ${pending.contact.name} ready $clock, by ${client.called(answer.by)} in ${seconds(answer.tookMs)} s" +
+                " (message ${timing ?: "time not known"}).$why",
+        )
+        // You opened the chat a while ago and have probably answered: leave the reply on the alert, without a pop-up.
+        val answered = pending.seen && System.currentTimeMillis() - started > STALE_MS
+        Notifier.message(this, conversation, pending, quiet = answered)
     }
 
     /** No reply: says why on the alert itself and on Chintu's home screen. */
     private fun explain(conversation: String, signature: String, reason: String) {
-        settings.log("No reply suggested: $reason")
+        // Null when a newer message has replaced it, or you answered: then nothing went wrong.
+        val pending = PendingReplies.update(conversation, signature) { it.copy(note = "No reply written: $reason") } ?: return
+        val timing = pending.timing?.let { " (message ${it.told(pending.contact.channel.label)})" }.orEmpty()
+        settings.log("No reply suggested$timing: $reason")
         settings.replyTrouble = reason
-        PendingReplies.update(conversation, signature) { it.copy(note = "No reply written: $reason") }
-            ?.let { Notifier.message(this, conversation, it, quiet = true) }
+        Notifier.message(this, conversation, pending, quiet = true)
     }
+
+    private fun seconds(ms: Long) = String.format(Locale.US, "%.1f", ms / 1000.0)
 
     /** You are back at the phone: try once more for alerts whose reply could not be written, as when it was offline. */
     private fun retry() {
@@ -383,7 +417,7 @@ class ReplyListenerService : NotificationListenerService() {
     /** Whether the phone ended Chintu in the middle of a reply, and what Android says about it. */
     private fun stoppedWhileWriting(): String? {
         // Still writing in this very process: Android only reconnected the listener.
-        if (busy || !settings.writingReply) return null
+        if (writing.get() > 0 || !settings.writingReply) return null
         settings.writingReply = false
         val why = if (Build.VERSION.SDK_INT < 30) null else
             getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()?.reason
@@ -396,17 +430,20 @@ class ReplyListenerService : NotificationListenerService() {
 
     companion object {
         private const val MAX_AGE_MS = 12 * 60 * 60_000L
-        private const val PAUSE_MS = 3_000L
+        private const val PAUSE_MS = 1_000L
         private const val AWAKE_MS = 3 * 60_000L
         private const val SAME_MS = 60_000L
+        private const val HELD_MS = 3_000L
+        private const val STALE_MS = 15_000L
+        private const val WRITERS = 3
         private const val RETRIES = 3
         private const val WRITING = "Writing a reply…"
 
         @Volatile
         private var running: ReplyListenerService? = null
 
-        @Volatile
-        private var busy = false
+        /** Replies being written right now. */
+        private val writing = AtomicInteger()
 
         /** Whether Android is handing Chintu notifications right now; the permission alone doesn't say. */
         @Volatile
