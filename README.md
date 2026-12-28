@@ -70,7 +70,9 @@ Prefer a hosted model? In **Setup**, choose Groq or Gemini and paste a free key 
 with the Android Keystore and stays on the phone.
 
 **Backups:** if the hosted model you chose hits its limit or does not answer, Chintu tries the other hosted one
-(only if you saved its key), then the on-phone model (only if downloaded). **Activity** says when that happens.
+(only if you saved its key), then the on-phone model (only if downloaded). A slow one gets 4 seconds for a
+suggested reply (8 for anything else) before the next is asked as well, and the first answer is used.
+**Activity** says when that happens.
 With the on-phone model chosen, nothing ever switches to a hosted one.
 
 ## Using it
@@ -105,7 +107,8 @@ and memory for each message.
 A message that arrives while the phone is locked shows only who wrote, until you unlock. Group chats are ignored.
 
 **No reply on a message?** Every alert Chintu passes over is listed under **Activity** at the bottom of Setup with
-the reason, never its words. If WhatsApp's own alert says only "1 new message", it is hiding the text: turn on
+the reason, never its words. **Reply too late?** The same list shows when each message was sent, when WhatsApp
+showed it, when the phone let Chintu see it, and when the reply was ready and by which model. If WhatsApp's own alert says only "1 new message", it is hiding the text: turn on
 *Show content in notifications* in WhatsApp's App lock setting.
 
 ### Your name and language
@@ -218,7 +221,7 @@ and forgetting someone in Chintu does not delete them.
 **On the phone (the default): nothing is sent to a model.** The only connections are the one-time model
 download from Hugging Face, the update check and download from GitHub, Gmail when you open Mail, and whatever your phone's speech service does.
 
-**If you choose Groq or Gemini**, this goes to that provider, or to the other one when yours cannot answer and
+**If you choose Groq or Gemini**, this goes to that provider, or also to the other one when yours cannot answer or is slow and
 you saved a key for both. So with both keys saved, expect either company to receive it:
 
 | When | What is sent |

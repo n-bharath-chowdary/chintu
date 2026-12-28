@@ -4,6 +4,7 @@ import android.content.Context
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.Provider
+import com.chintu.assistant.core.Relay
 import com.chintu.assistant.data.SecretStore
 import com.chintu.assistant.data.Settings
 import org.json.JSONObject
@@ -13,41 +14,42 @@ import java.net.URL
 
 /** Blocking call: never use it on the main thread. */
 class LlmClient(private val context: Context) {
-    /** Asks the chosen model and, if a hosted one fails, the next in [LlmProtocol.fallbackOrder]. */
+    /** An answer and which model gave it. */
+    data class Answer(val text: String, val by: Provider, val tookMs: Long, val why: List<String>)
+
+    /** Asks the chosen model and, if a hosted one fails or is slow, the next in [LlmProtocol.fallbackOrder]. */
     fun complete(system: String, user: String, maxTokens: Int): String {
-        val settings = Settings(context)
+        val answer = answer(system, user, maxTokens, PATIENCE_MS)
+        if (answer.why.isNotEmpty()) Settings(context).log("${answer.why.joinToString(" ")} Used ${called(answer.by)} instead.")
+        return answer.text
+    }
+
+    fun called(provider: Provider) = if (provider == Provider.LOCAL) "the model on this phone" else provider.label
+
+    /** As [complete], waiting [patienceMs] on a slow model before the next is asked too. */
+    fun answer(system: String, user: String, maxTokens: Int, patienceMs: Long, wanted: () -> Boolean = { true }): Answer {
         val secrets = SecretStore(context)
-        val order = LlmProtocol.fallbackOrder(settings.provider, { secrets.has(it.name) }, ModelStore(context).isReady)
-        // The first failure is the one to report: it is about the model you chose.
-        var failure: LlmException? = null
-        for ((index, provider) in order.withIndex()) {
+        val chosen = Settings(context).provider
+        val order = LlmProtocol.fallbackOrder(chosen, { secrets.has(it.name) }, ModelStore(context).isReady)
             // With no key at all for the chosen one, say so instead of quietly using another.
-            if (index > 0 && !secrets.has(order[0].name)) break
-            try {
-                val answer = ask(provider, system, user, maxTokens, hasBackup = index < order.lastIndex)
-                failure?.let {
-                    val used = if (provider == Provider.LOCAL) "the model on this phone" else provider.label
-                    settings.log("${it.message} Used $used instead.")
-                }
-                return answer
-            } catch (e: LlmException) {
-                failure = failure ?: e
-            }
+            .let { if (chosen == Provider.LOCAL || secrets.has(chosen.name)) it else it.take(1) }
+        val answer = Relay(patienceMs, GIVE_UP_MS).run(order.map { it.label }, { order[it] == Provider.LOCAL }, wanted) {
+            ask(order[it], system, user, maxTokens, wanted)
         }
-        throw failure!!
+        return Answer(answer.text, order[answer.index], answer.tookMs, answer.why)
     }
 
     /** Who may receive text with the chosen hosted model: it, and the other one if you saved its key. */
     fun hostedNames(): String {
         val secrets = SecretStore(context)
         val order = LlmProtocol.fallbackOrder(Settings(context).provider, { secrets.has(it.name) }, false)
-        return order[0].label + order.drop(1).joinToString("") { " (or ${it.label} when it can't answer)" }
+        return order[0].label + order.drop(1).joinToString("") { " (or ${it.label} when it can't answer or is slow)" }
     }
 
     /** One model, with no fallback. */
-    fun ask(provider: Provider, system: String, user: String, maxTokens: Int, hasBackup: Boolean = false): String {
+    fun ask(provider: Provider, system: String, user: String, maxTokens: Int, wanted: () -> Boolean = { true }): String {
         val settings = Settings(context)
-        if (provider == Provider.LOCAL) return LocalModel.complete(context, system, user, maxTokens)
+        if (provider == Provider.LOCAL) return LocalModel.complete(context, system, user, maxTokens, wanted)
         val key = try {
             SecretStore(context).get(provider.name)
         } catch (e: IllegalStateException) {
@@ -58,9 +60,8 @@ class LlmClient(private val context: Context) {
             val connection = URL(provider.url).openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "POST"
-                // Don't keep you waiting on a silent provider when there is another to try.
-                connection.connectTimeout = if (hasBackup) 6_000 else 15_000
-                connection.readTimeout = if (hasBackup) 12_000 else 30_000
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("Authorization", "Bearer $key")
@@ -90,5 +91,12 @@ class LlmClient(private val context: Context) {
         }
         val detail = runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrNull()
         return if (detail == null || status == 401 || status == 403) hint else "$hint (${detail.take(160)})"
+    }
+
+    companion object {
+        /** For a reply on an alert, which is only useful within seconds. */
+        const val REPLY_PATIENCE_MS = 4_000L
+        private const val PATIENCE_MS = 8_000L
+        private const val GIVE_UP_MS = 30_000L
     }
 }
