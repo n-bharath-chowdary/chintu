@@ -20,11 +20,14 @@ import com.chintu.assistant.core.InstalledApp
 import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.MediaControl
 import com.chintu.assistant.core.People
+import com.chintu.assistant.core.PhoneCommand
+import com.chintu.assistant.core.PhoneText
 import com.chintu.assistant.core.Phrases
 import com.chintu.assistant.core.ReplyText
 import com.chintu.assistant.core.Talk
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.mail.MailActivity
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Carries out a command from the foreground and returns what to say. */
@@ -81,6 +84,7 @@ class CommandExecutor(private val context: Context) {
         is Command.About -> PeopleBook(context).about(command.who) ?: "I have nothing on ${command.who} yet."
         is Command.PersonNote -> PeopleBook(context).note(command.who, command.text)?.let { "Noted about $it." }
             ?: "I didn't keep that. Check Remember people on the People screen."
+        is PhoneCommand -> error("PhoneControl carries these out")
         is Command.Unsupported -> command.reason
         is Command.Screen -> error("The assistant panel answers these: only it holds the screen")
         is Command.Unknown -> error("Unknown commands are resolved before execution")
@@ -92,6 +96,9 @@ class CommandExecutor(private val context: Context) {
     }
 
     private fun addEvent(event: Command.AddEvent): String {
+        if (CalendarReader(context).add(event)) {
+            return "Added to your calendar, ${PhoneText.moment(event.start, LocalDateTime.now())}: ${event.title}."
+        }
         val begin = event.start.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
             .putExtra(CalendarContract.Events.TITLE, event.title)
@@ -109,9 +116,9 @@ class CommandExecutor(private val context: Context) {
         return start(Intent.createChooser(share, "Save the note in"), "Noted. Pick your notes app.", "Noted. I kept it here.")
     }
 
-    private fun alias(name: String) = Settings(context).aliases[People.key(name)] ?: name
+    fun alias(name: String) = Settings(context).aliases[People.key(name)] ?: name
 
-    private fun apps(): List<InstalledApp> {
+    fun apps(): List<InstalledApp> {
         val pm = context.packageManager
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { InstalledApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }

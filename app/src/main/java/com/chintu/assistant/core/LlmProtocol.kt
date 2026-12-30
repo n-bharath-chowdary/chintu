@@ -73,8 +73,18 @@ object LlmProtocol {
             "{\"action\":\"agenda\",\"day\":\"today|tomorrow|next\"}\n" +
             "{\"action\":\"add_event\",\"title\":\"<title>\",\"start\":\"yyyy-MM-ddTHH:mm\",\"minutes\":30}\n" +
             "{\"action\":\"check_mail\"}\n" +
+            "{\"action\":\"alarm\",\"time\":\"yyyy-MM-ddTHH:mm\"}\n" +
+            "{\"action\":\"timer\",\"minutes\":10}\n" +
+            "{\"action\":\"remind\",\"text\":\"<what>\",\"time\":\"yyyy-MM-ddTHH:mm\"}\n" +
+            "{\"action\":\"switch\",\"what\":\"torch|wifi|bluetooth|mobile_data|hotspot|location|dnd|rotate|battery_saver\",\"to\":\"on|off\"}\n" +
+            "{\"action\":\"volume\",\"to\":\"up|down|max|mute|<0-100>\"}\n" +
+            "{\"action\":\"brightness\",\"to\":\"up|down|max|<0-100>\"}\n" +
+            "{\"action\":\"ringer\",\"mode\":\"normal|vibrate|silent\"}\n" +
+            "{\"action\":\"settings\",\"page\":\"display|sound|battery|storage|apps|security|notifications\"}\n" +
+            "{\"action\":\"camera\",\"what\":\"photo|selfie|video\"}\n" +
             "{\"action\":\"say\",\"text\":\"<answer, one short sentence>\"}\n" +
-            "You cannot make calls, send messages, set alarms or change settings; use 'say' to tell the user that.\n" +
+            "Use a phone action only when the user asks for it; a question or a remark gets 'say'. You cannot make calls, " +
+            "send messages or delete anything; use 'say' to tell the user that.\n" +
             "Example: 'put on something relaxing' -> {\"action\":\"play_music\",\"query\":\"relaxing music\",\"app\":\"\"}"
 
     fun commandPrompt(now: LocalDateTime, language: Language? = null): String {
@@ -167,7 +177,35 @@ object LlmProtocol {
      */
     fun forLocalModel(text: String): String = text.filterNot { it.isSurrogate() || it == '\u0000' }
 
-    fun parseCommand(answer: String): Command {
+    /**
+     * The switches the model may ask for. Airplane mode is left out: it can go through with no tap, so it takes your
+     * plain words. Searches and directions are left out too, because they send your words to a website.
+     */
+    private val MODEL_SWITCHES = mapOf(
+        "torch" to Gadget.TORCH, "wifi" to Gadget.WIFI, "bluetooth" to Gadget.BLUETOOTH, "mobile_data" to Gadget.MOBILE_DATA,
+        "hotspot" to Gadget.HOTSPOT, "location" to Gadget.LOCATION, "dnd" to Gadget.DND, "rotate" to Gadget.ROTATE,
+        "battery_saver" to Gadget.BATTERY_SAVER,
+    )
+
+    private fun moment(said: String) = try {
+        LocalDateTime.parse(said)
+    } catch (e: DateTimeParseException) {
+        throw LlmException("The model gave a date I can't read. Say the day and time again.", e)
+    }
+
+    private fun ahead(at: LocalDateTime, now: LocalDateTime) =
+        if (at > now) at else throw LlmException("That time has already passed. Say the day and time again.")
+
+    private fun level(said: String): Level = when (said.lowercase()) {
+        "up" -> Level(Move.UP)
+        "down" -> Level(Move.DOWN)
+        "max" -> Level(Move.MAX)
+        else -> said.removeSuffix("%").toDoubleOrNull()?.takeIf { it in 0.0..100.0 }?.let { Level(Move.SET, it.toInt()) }
+            ?: throw LlmException("How much? Say up, down or a number up to 100.")
+    }
+
+    /** Only these actions exist, and each argument is checked; anything else is refused. */
+    fun parseCommand(answer: String, now: LocalDateTime = LocalDateTime.now()): Command {
         val start = answer.indexOf('{')
         val end = answer.lastIndexOf('}')
         if (start < 0 || end <= start) throw LlmException("The model did not return a command. Please rephrase.")
@@ -193,14 +231,29 @@ object LlmProtocol {
                 AgendaDay.entries.firstOrNull { it.name.equals(required("day"), ignoreCase = true) }
                     ?: throw LlmException("Unknown day from the model."),
             )
-            "add_event" -> {
-                val start = try {
-                    LocalDateTime.parse(required("start"))
-                } catch (e: DateTimeParseException) {
-                    throw LlmException("The model gave a date I can't read. Say the day and time again.", e)
-                }
-                Command.AddEvent(required("title"), start, json.optLong("minutes", 30).coerceIn(5, 24 * 60))
-            }
+            "add_event" -> Command.AddEvent(required("title"), moment(required("start")), json.optLong("minutes", 30).coerceIn(5, 24 * 60))
+            "alarm" -> PhoneCommand.SetAlarm(ahead(moment(required("time")), now))
+            "timer" -> PhoneCommand.SetTimer(
+                (json.optDouble("minutes", 0.0) * 60).toLong().takeIf { it in 1..86_400 } ?: throw LlmException("For how long? Say it again with the minutes."),
+            )
+            "remind" -> PhoneCommand.Remind(required("text").take(200), field("time").ifEmpty { null }?.let { ahead(moment(it), now) })
+            "switch" -> PhoneCommand.Switch(
+                MODEL_SWITCHES[required("what").lowercase()] ?: throw LlmException("I don't know that switch. Please rephrase."),
+                when (field("to").lowercase()) {
+                    "on" -> true
+                    "off" -> false
+                    else -> throw LlmException("On or off? Please say it again.")
+                },
+            )
+            "volume" -> if (required("to").equals("mute", ignoreCase = true)) PhoneCommand.Mute(true) else PhoneCommand.Volume(level(field("to")))
+            "brightness" -> PhoneCommand.Brightness(level(required("to")))
+            "ringer" -> PhoneCommand.Ring(
+                Ringer.entries.firstOrNull { it.name.equals(required("mode"), ignoreCase = true) } ?: throw LlmException("Ring, vibrate or silent? Please say it again."),
+            )
+            "settings" -> PhoneCommand.OpenSettings(SettingsPage.named(required("page")) ?: throw LlmException("I don't know that settings page."))
+            "camera" -> PhoneCommand.Camera(
+                Shot.entries.firstOrNull { it.name.equals(required("what"), ignoreCase = true) } ?: throw LlmException("A photo, a selfie or a video? Please say it again."),
+            )
             else -> throw LlmException("The model asked for something I can't do ($action).")
         }
     }

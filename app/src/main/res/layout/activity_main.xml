@@ -33,6 +33,10 @@
         <TextView style="@style/T.Caption" android:text="What I remember" android:layout_marginTop="4dp"/>
     </LinearLayout>
 </LinearLayout>
+<LinearLayout style="@style/Panel" android:id="@+id/abilities" android:layout_marginTop="12dp" android:background="@drawable/bg_tile" android:clickable="true" android:focusable="true" android:stateListAnimator="@animator/press">
+    <TextView style="@style/T.Title" android:text="What I can do" />
+    <TextView style="@style/T.Caption" android:text="Alarms, torch, volume, Wi-Fi and the rest, with things to say" android:layout_marginTop="4dp"/>
+</LinearLayout>
 </LinearLayout>
 </ScrollView>
 <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/page_replies" android:scrollbars="none" android:visibility="gone">

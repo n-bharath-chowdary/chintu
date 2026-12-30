@@ -17,6 +17,7 @@ It reads your messages and mail, drafts replies, and sends nothing until you say
 <img src="docs/screenshots/people.png" width="200" alt="People Chintu remembers">
 <img src="docs/screenshots/setup.png" width="200" alt="Setup steps">
 <img src="docs/screenshots/first-run.png" width="200" alt="First run, downloading the model">
+<img src="docs/screenshots/what-i-can-do.png" width="200" alt="What I can do, with examples to tap">
 </p>
 
 ## What it does
@@ -26,8 +27,9 @@ It reads your messages and mail, drafts replies, and sends nothing until you say
 | **Messages** | Shows new WhatsApp and SMS messages, reads them out, offers reply buttons, takes a dictated reply. |
 | **Mail** | Lists unread Gmail, drafts a reply you can edit, sends after you confirm. |
 | **Calling** | "Call mom" dials the person, and asks once if it does not know who you mean. |
-| **Calendar** | What is on today or tomorrow, your next meeting, a new event filled in. |
-| **Phone** | Opens apps and chats, plays music in the app you choose, takes notes. |
+| **Calendar** | What is on today or tomorrow, your next meeting, a new event added. |
+| **Phone control** | Alarms, timers, reminders, torch, volume, silent, brightness, camera, directions, any app or settings page. Wi-Fi, Bluetooth and the like with one tap. [The full list](#phone-control). |
+| **Apps and music** | Opens apps and chats, plays music in the app you choose, takes notes. |
 | **Memory** | A page for each person: what you told it about them and what they sent. |
 | **Screen** | As your default assistant: reads what is on screen, summarises it, answers questions about it. |
 | **Voice** | Type, tap to talk, or "Hey Chintu". Can be your default assistant. |
@@ -185,6 +187,50 @@ Chintu says so.
 **Pick contact** (the way to choose a contact saved only with emoji). It remembers, and never guesses between
 two contacts. Allow **Dialing** in Setup, or it only fills in your dialer. Chintu does not handle incoming calls.
 
+### Phone control
+
+Say it your own way, in English, Kannada, Telugu, Hindi or Tamil, in that language's script or in English letters:
+"wake me at six", "it's too loud", "naale beligge 6 gantege alarm idu", "ವೈಫೈ ಆಫ್ ಮಾಡಿ". These work by fixed
+rules on the phone. Ask **"what can you do"**, or tap **What I can do** on the home screen, for the list with examples.
+
+| Chintu does it, no tap | |
+| --- | --- |
+| Alarms and timers | Handed to your clock app: set, show, dismiss the next one or the one at a time you name, snooze. Up to a day ahead, or on weekdays you name |
+| Reminders | "Remind me to pay rent on the 5th", once, daily or on weekdays. Kept by Chintu, back after a restart. It asks before deleting |
+| Torch | While Chintu is running |
+| Sound | Volume, mute, vibrate, silent, Do not disturb |
+| Screen | Brightness, automatic brightness, auto-rotate |
+| Airplane mode, battery saver | Only on Android 12 or newer with Chintu as your **default assistant**, and only if your phone's maker kept Android's support for it. Otherwise one tap. Android asks "Turn on Battery Saver?" the first time |
+| Calendar | "Add dinner to my calendar on Friday at 8 pm" goes straight in |
+| Opening | Any app, a website, a settings page, an app's App info |
+| Looking up | Directions, web, YouTube, Play Store and map searches, in your own apps |
+| Facts | Battery, time, date, storage, next alarm, and whether a switch is on |
+
+| One tap from you | Why |
+| --- | --- |
+| Wi-Fi, mobile data, hotspot, location, NFC | Android stopped ordinary apps from switching these. Chintu opens the switch and says it needs your tap |
+| Bluetooth | The same; Android asks "turn on?" and you tap Allow |
+| Photo, selfie, video | The camera opens ready; you press the shutter |
+| Uninstall or force stop an app | Chintu opens its App info; the buttons are yours |
+
+Chintu says a switch changed only after checking that it did. If it can only ask your clock app, it says "I asked".
+
+**Not possible for an ordinary app:** switching the phone off, restarting or locking it, taking a screenshot,
+pressing buttons inside other apps. Chintu uses no accessibility service, root or developer options.
+
+**Permissions**, each asked the first time a command needs it, and listed as optional in Setup:
+
+| Permission | For |
+| --- | --- |
+| Modify system settings | Brightness and auto-rotate |
+| Do not disturb access | Silent and Do not disturb |
+| Notifications (and exact alarms on Android 12) | Reminders |
+| Calendar | Reading your day, adding an event. Refuse it and the filled-in form opens instead |
+| Nearby devices (Android 12 and newer) | Android's own Bluetooth question. Chintu never scans or connects |
+
+When the fixed rules don't understand, your chosen model may turn your words into one of a short list of these
+actions, with every value checked. It cannot search the web, get directions, delete anything or switch airplane mode.
+
 ### "Hey Chintu"
 
 Turn on **Setup → Wake on "Hey Chintu"** and allow **display over other apps**. The detector
@@ -211,15 +257,18 @@ and forgetting someone in Chintu does not delete them.
 ### All commands
 
 `open <app>` · `play music` · `play <song or artist>` · `play <song> on spotify` · `pause` · `resume` · `next` ·
-`previous` · `check my mail` · `what's on my calendar` · `meetings tomorrow` · `next meeting` ·
+`previous` · `set alarm 6 am` · `timer 10 minutes` · `remind me to … at …` · `show my reminders` ·
+`torch on` · `volume 50` · `silent` · `do not disturb on` · `brightness 40` · `turn off wifi` · `take a photo` ·
+`directions to <place>` · `search <words>` · `open <page> settings` · `battery` · `what can you do` · `check my mail` · `what's on my calendar` · `meetings tomorrow` · `next meeting` ·
 `open WhatsApp and Ravi's chat` · `call <name or number>` · `Lakshmi is my mom` · `this is my mom` ·
 `take a note <words>` · `remember llama is my music app` · `what do you remember` · `forget <words>` ·
-`forget everything` · `read the screen` · `what's on my screen` · `summarise this`. Anything else goes to your chosen model, including "add lunch with Asha tomorrow at 1".
+`forget everything` · `read the screen` · `what's on my screen` · `summarise this`. Anything else goes to your chosen model.
 
 ## What is sent, and to whom
 
 **On the phone (the default): nothing is sent to a model.** The only connections are the one-time model
 download from Hugging Face, the update check and download from GitHub, Gmail when you open Mail, and whatever your phone's speech service does.
+A search, website or directions open in your own browser, YouTube, Play Store or maps app, which then gets those words.
 
 **If you choose Groq or Gemini**, this goes to that provider, or also to the other one when yours cannot answer or is slow and
 you saved a key for both. So with both keys saved, expect either company to receive it:
@@ -253,6 +302,9 @@ is sent as it reads, names, numbers and open mail included (less what is listed 
 
 - **Chintu does not answer, screen or record calls.** Your phone app handles incoming calls.
 - It does not tap buttons inside other apps. Screen reading only reads.
+- **Phone control** was tried on an Android 11 emulator with typed commands in English and Kannada, not on a real phone or by voice. Phone makers change
+  clock apps and settings pages, so some may open a different page. Reminders ring as a notification, not a ringing alarm;
+  a phone that force-stops Chintu stops them until you open it.
 - No automatic email replies, mail notifications, attachments, "reply all", images or voice notes, and it does
   not write a new message for you (it opens the chat; you type).
 - **Testing:** the logic has unit tests and the Gmail code runs against a test mail server, but device behaviour

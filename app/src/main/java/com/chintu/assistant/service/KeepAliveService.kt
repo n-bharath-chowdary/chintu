@@ -13,6 +13,7 @@ import androidx.core.app.ServiceCompat
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
 import com.chintu.assistant.data.Settings
+import com.chintu.assistant.phone.Reminders
 import com.chintu.assistant.reply.Notifier
 import com.chintu.assistant.ui.MainActivity
 
@@ -22,6 +23,8 @@ class KeepAliveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Notifier.createChannels(this)
+        // In case the phone dropped them when it stopped Chintu.
+        Reminders(this).schedule()
         val talk = PendingIntent.getActivity(
             this, 1,
             Intent(this, AssistActivity::class.java).setAction(AssistActivity.ACTION_LISTEN),
@@ -55,6 +58,8 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             KeepAliveService.sync(context)
+            Reminders(context).schedule(all = true)
         }
+        if (intent.action == Intent.ACTION_TIMEZONE_CHANGED || intent.action == Intent.ACTION_TIME_CHANGED) Reminders(context).schedule()
     }
 }

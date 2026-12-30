@@ -9,6 +9,7 @@
         <item name="colorPrimary">@color/neon_green</item>
         <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorSurface">#111512</item>
+        <item name="colorSurfaceContainerHigh">#111512</item>
         <item name="colorOnSurface">@color/text</item>
         <item name="colorSurfaceVariant">#1A201C</item>
         <item name="colorOnSurfaceVariant">@color/muted</item>

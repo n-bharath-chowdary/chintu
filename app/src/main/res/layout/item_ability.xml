@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Panel">
+    <TextView android:id="@+id/ability_title" style="@style/T.Title" />
+    <TextView android:id="@+id/ability_tap" style="@style/T.Caption" android:layout_marginTop="6dp" />
+    <TextView android:id="@+id/ability_note" style="@style/T.Caption" android:layout_marginTop="4dp" />
+    <LinearLayout android:id="@+id/ability_examples" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+</LinearLayout>

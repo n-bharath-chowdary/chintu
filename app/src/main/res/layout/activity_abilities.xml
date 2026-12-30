@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
+<com.chintu.assistant.ui.AuroraView android:layout_width="match_parent" android:layout_height="match_parent" />
+<ScrollView android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:scrollbars="none">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="24dp">
+    <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="-12dp" app:icon="@drawable/ic_back" app:iconTint="@color/text" android:contentDescription="Back" />
+    <TextView style="@style/T.Display" android:text="What I can do" />
+    <TextView style="@style/T.Caption" android:text="Say it your own way. Tap an example to try it." android:layout_marginTop="8dp" android:layout_marginBottom="18dp" />
+    <LinearLayout android:id="@+id/abilities" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    <TextView style="@style/T.Section" android:text="What Android keeps from me" />
+    <LinearLayout style="@style/Panel">
+        <TextView android:id="@+id/cannot" style="@style/T.Caption" />
+    </LinearLayout>
+</LinearLayout>
+</ScrollView>
+</FrameLayout>

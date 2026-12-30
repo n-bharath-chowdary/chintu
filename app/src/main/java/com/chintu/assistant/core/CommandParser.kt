@@ -1,5 +1,7 @@
 package com.chintu.assistant.core
 
+import java.time.LocalDateTime
+
 /** Deterministic rules for the everyday commands, so they work without the language model. */
 object CommandParser {
     private val leading = Regex("^(?:(?:hey|ok|okay)\\b[\\s,]*)?(?:chintu\\b[\\s,]*)?(?:(?:can|could|would) you\\s+)?(?:please\\s+)?", RegexOption.IGNORE_CASE)
@@ -152,12 +154,14 @@ object CommandParser {
         return Command.SetLanguage(who.takeUnless { it.lowercase() == "me" }, Language.named(found.groupValues[2])!!)
     }
 
-    fun parse(input: String): Command {
+    fun parse(input: String, now: LocalDateTime = LocalDateTime.now()): Command {
         val raw = input.trim().trimEnd('.', '!', '?').trim()
         val text = raw.replaceFirst(leading, "").replace(trailing, "").trim()
         val lower = text.lowercase()
 
         if (greeting.matches(raw.replace(",", ""))) return Command.Greet
+        // "Remind me to reply to Ravi at 5" is a reminder, not a reply.
+        PhoneSpeech.parse(raw, now)?.let { return it }
         IndianSpeech.parse(raw)?.let { return it }
         language(text)?.let { return it }
         myName.matchEntire(text)?.let { m -> Greeting.name(m.groupValues[1])?.let { return Command.MyName(it) } }

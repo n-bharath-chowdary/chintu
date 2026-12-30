@@ -6,6 +6,12 @@ import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
 import com.chintu.assistant.core.InstalledApp
 import com.chintu.assistant.core.LlmException
+import com.chintu.assistant.core.SettingsPage
+import com.chintu.assistant.core.Ringer
+import com.chintu.assistant.core.PhoneCommand
+import com.chintu.assistant.core.Move
+import com.chintu.assistant.core.Level
+import com.chintu.assistant.core.Gadget
 import com.chintu.assistant.core.LlmProtocol
 import com.chintu.assistant.core.MediaControl
 import com.chintu.assistant.core.Fact
@@ -59,8 +65,27 @@ class CommandParserTest {
 
     @Test fun everythingElseGoesToTheModel() {
         assertEquals(Command.Unknown("what's the capital of Peru"), parse("what's the capital of Peru?"))
-        assertTrue(parse("open YouTube and search cricket") is Command.Unknown)
+        assertTrue(parse("open YouTube and play cricket") is Command.Unknown)
         assertTrue(parse("playlist ideas") is Command.Unknown)
+    }
+
+    @Test fun `the model can only ask for listed phone actions`() {
+        val now = java.time.LocalDateTime.of(2026, 12, 30, 21, 10)
+        fun read(json: String) = LlmProtocol.parseCommand(json, now)
+        assertEquals(PhoneCommand.SetAlarm(now.plusHours(9)), read("""{"action":"alarm","time":"2026-12-31T06:10"}"""))
+        assertEquals(PhoneCommand.SetTimer(90), read("""{"action":"timer","minutes":1.5}"""))
+        assertEquals(PhoneCommand.Remind("Pay rent", null), read("""{"action":"remind","text":"Pay rent"}"""))
+        assertEquals(PhoneCommand.Switch(Gadget.WIFI, false), read("""{"action":"switch","what":"wifi","to":"off"}"""))
+        assertEquals(PhoneCommand.Volume(Level(Move.SET, 30)), read("""{"action":"volume","to":"30"}"""))
+        assertEquals(PhoneCommand.Volume(Level(Move.SET, 30)), read("""{"action":"volume","to":30}"""))
+        assertEquals(PhoneCommand.Ring(Ringer.VIBRATE), read("""{"action":"ringer","mode":"vibrate"}"""))
+        assertEquals(PhoneCommand.OpenSettings(SettingsPage.BATTERY), read("""{"action":"settings","page":"battery"}"""))
+        for (bad in listOf(
+            """{"action":"alarm","time":"2026-12-30T06:00"}""", """{"action":"alarm","time":"six"}""", """{"action":"timer","minutes":0}""", """{"action":"timer","minutes":99999}""",
+            """{"action":"switch","what":"airplane","to":"on"}""", """{"action":"switch","what":"wifi"}""", """{"action":"switch","what":"root","to":"on"}""",
+            """{"action":"volume","to":"900"}""", """{"action":"settings","page":"developer options"}""", """{"action":"delete_reminders"}""", """{"action":"uninstall","app":"x"}""",
+            """{"action":"search","query":"x"}""", """{"action":"call","who":"x"}""",
+        )) assertThrows(bad, LlmException::class.java) { read(bad) }
     }
 
     @Test fun modelAnswersBecomeCommands() {
