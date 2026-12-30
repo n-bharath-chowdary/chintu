@@ -16,19 +16,24 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import com.chintu.assistant.R
 import com.chintu.assistant.core.ChatLine
 import com.chintu.assistant.core.Command
 import com.chintu.assistant.core.CommandParser
+import com.chintu.assistant.core.Gadget
 import com.chintu.assistant.core.Language
 import com.chintu.assistant.core.LlmException
 import com.chintu.assistant.core.LlmProtocol
+import com.chintu.assistant.core.PhoneCommand
 import com.chintu.assistant.core.Phrases
 import com.chintu.assistant.core.ScreenAsk
 import com.chintu.assistant.core.ScreenText
 import com.chintu.assistant.data.Settings
 import com.chintu.assistant.llm.LlmClient
 import com.chintu.assistant.llm.LocalModel
+import com.chintu.assistant.phone.Need
+import com.chintu.assistant.phone.PhoneControl
 import com.chintu.assistant.reply.PendingReplies
 import com.chintu.assistant.core.Provider
 import com.chintu.assistant.ui.ChintuView
@@ -70,6 +75,11 @@ class AssistActivity : AppCompatActivity() {
             say(Contacts(this).chosen(Person(it.getString(0) ?: number, number)))
         }
     }
+
+    /** A command waiting for you to allow something, and whether you have been to the page for it. */
+    private var held: Command? = null
+    private var wentToAllow = false
+    private var askedFor = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -149,8 +159,15 @@ class AssistActivity : AppCompatActivity() {
                 visible = true
                 intent.getStringExtra(ChintuVoiceService.QUESTION)?.let {
                     input.setText(it)
-                    run(it)
+                    // Any app can open this panel with words in it; only Chintu's own are carried out unasked.
+                    if (ChintuVoiceService.wasAsked(it)) run(it)
                 }
+            }
+            intent.action == ACTION_TRY -> {
+                visible = true
+                input.setText(intent.getStringExtra(ChintuVoiceService.QUESTION))
+                input.setSelection(input.text.length)
+                input.requestFocus()
             }
             startsListening(intent) -> listen()
             else -> aboutMessage(intent)
@@ -174,6 +191,7 @@ class AssistActivity : AppCompatActivity() {
             ACTION_REPLY -> Messages(this).reply(conversation = conversation)
             else -> return
         }
+        PhoneControl.drop()
         spoke = true
         visible = true
         say(words)
@@ -187,6 +205,15 @@ class AssistActivity : AppCompatActivity() {
         super.onStart()
         visible = true
         WakeService.pause(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val asked = turn
+        PhoneControl(this).afterTap { if (turn == asked && !isDestroyed) say(it) }
+        if (!wentToAllow) return
+        wentToAllow = false
+        held?.let { allowed(it) }
     }
 
     override fun onStop() {
@@ -208,6 +235,10 @@ class AssistActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ALLOW) {
+            held?.let { allowed(it) }
+            return
+        }
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) listen()
         else status.text = "Microphone permission is off. You can still type."
     }
@@ -300,6 +331,10 @@ class AssistActivity : AppCompatActivity() {
         if (text.isBlank()) return
         turn++
         hideSuggestions()
+        PhoneControl(this).answer(text)?.let {
+            finishCommand(it)
+            return
+        }
         Messages(this).answer(text)?.let {
             say(it)
             return
@@ -347,6 +382,64 @@ class AssistActivity : AppCompatActivity() {
 
     private fun finishCommand(command: Command) {
         if (command is Command.Screen) return aboutScreen(command)
+        val need = Need.of(this, command)
+        if (need != null) askFor(need, command)
+        else carryOut(command)
+    }
+
+    /** Asks for the one thing [command] needs, and keeps the command until you have answered. */
+    private fun askFor(need: Need, command: Command) {
+        held = command
+        askedFor = need.why
+        say(need.why)
+        val page = need.page
+        if (page == null) {
+            requestPermissions(need.permissions.toTypedArray(), ALLOW)
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setMessage(Phrases.of(need.why, Settings(this).talkLanguage)?.shown ?: need.why)
+            .setPositiveButton("Open the page") { _, _ ->
+                wentToAllow = true
+                try {
+                    startActivity(page)
+                } catch (e: ActivityNotFoundException) {
+                    wentToAllow = false
+                    held = null
+                    trouble("This phone has no page for that. Search for Chintu in Android's Settings.")
+                }
+            }
+            .setNegativeButton("Not now") { _, _ -> held?.let { allowed(it) } }
+            .setOnCancelListener { held?.let { allowed(it) } }
+            .show()
+    }
+
+    /** You have answered: carry on with [command], or say why not. */
+    private fun allowed(command: Command) {
+        held = null
+        val need = Need.of(this, command)
+        when {
+            need == null -> carryOut(command)
+            // Without these the filled-in form and the Bluetooth page still work.
+            command is Command.AddEvent -> carryOut(command)
+            command is PhoneCommand.Switch && command.what == Gadget.BLUETOOTH -> carryOut(command)
+            // A reminder can need two things, one after the other.
+            need.why != askedFor -> askFor(need, command)
+            else -> say("Okay. I can't do that without it. You can allow it later in Chintu's Setup.", ChintuView.Mood.TROUBLE)
+        }
+    }
+
+    private fun carryOut(command: Command) {
+        if (command is PhoneCommand) {
+            val asked = turn
+            think()
+            PhoneControl(this).run(command) { said ->
+                // A result that took a moment must not talk over a newer request, or be lost with the panel.
+                if (turn == asked && !isDestroyed) say(said)
+                else Toast.makeText(applicationContext, Phrases.of(said, Settings(this).talkLanguage)?.shown ?: said, Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val executor = CommandExecutor(this)
         val resolved = when (command) {
             Command.Greet -> executor.greet()
@@ -514,8 +607,11 @@ class AssistActivity : AppCompatActivity() {
         const val ACTION_READ = "com.chintu.assistant.READ_MESSAGE"
         const val ACTION_REPLY = "com.chintu.assistant.REPLY_MESSAGE"
         const val ACTION_SCREEN = "com.chintu.assistant.ABOUT_SCREEN"
+        /** Puts an example in the box; you send it. */
+        const val ACTION_TRY = "com.chintu.assistant.TRY"
         const val EXTRA_FROM_ASSISTANT = "from_assistant"
         const val EXTRA_SWITCHED_OFF = "screen_switched_off"
+        private const val ALLOW = 2
         private const val RETRY_MS = 600L
 
         // ERROR_CLIENT, ERROR_RECOGNIZER_BUSY and ERROR_SERVER_DISCONNECTED.

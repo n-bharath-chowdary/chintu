@@ -39,7 +39,7 @@ class IndianSpeechTest {
         assertEquals(Command.PlayMusic(null, null), CommandParser.parse("ಹಾಡು ಹಾಕು"))
         assertEquals(CommandParser.parse("read my messages"), CommandParser.parse("నా మెసేజ్‌లు చదువు"))
         // An alarm is not a song.
-        assertTrue(CommandParser.parse("ಅಲಾರ್ಮ್ ಹಾಕು") is Command.Unknown)
+        assertEquals(com.chintu.assistant.core.PhoneCommand.SetAlarm(null), CommandParser.parse("ಅಲಾರ್ಮ್ ಹಾಕು"))
         assertEquals(Command.OpenApp("maps"), CommandParser.parse("open maps"))
     }
 

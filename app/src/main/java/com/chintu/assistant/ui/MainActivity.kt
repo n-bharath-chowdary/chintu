@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import com.chintu.assistant.phone.Need
 import com.chintu.assistant.reply.Notifier
 import com.chintu.assistant.R
 import com.chintu.assistant.assist.AssistActivity
@@ -72,6 +73,7 @@ class MainActivity : AppCompatActivity() {
 
         click(R.id.orb) { startActivity(Intent(this, AssistActivity::class.java)) }
         click(R.id.mail) { startActivity(Intent(this, MailActivity::class.java)) }
+        click(R.id.abilities) { startActivity(Intent(this, AbilitiesActivity::class.java)) }
         click(R.id.people) { startActivity(Intent(this, PeopleActivity::class.java)) }
         click(R.id.lock_screen) {
             Notifier.createChannels(this)
@@ -600,9 +602,23 @@ class MainActivity : AppCompatActivity() {
             ) {
                 openFirst(Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION))
             },
-            Step("Calendar (optional)", "To read your day aloud.", has(Manifest.permission.READ_CALENDAR), "Allow calendar") {
-                askPermission(Manifest.permission.READ_CALENDAR)
-            },
+            Step(
+                "Calendar (optional)", "To read your day aloud, and to add an event when you ask.",
+                Need.calendar(this) == null, "Allow calendar",
+            ) { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 1) },
+            Step(
+                "Brightness and rotation (optional)",
+                "Lets \"it's too bright\" and \"turn off auto rotate\" work. Android calls it modifying system settings; those two are all Chintu changes.",
+                Need.modify(this) == null, "Allow",
+            ) { openFirst(Intent(SystemSettings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")), Intent(SystemSettings.ACTION_MANAGE_WRITE_SETTINGS)) },
+            Step(
+                "Nearby devices (optional)", "So \"Bluetooth off\" brings up one question to tap. Chintu never scans or connects.",
+                Need.bluetooth(this) == null, "Allow",
+            ) { requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 1) },
+            Step(
+                "Silent and Do not disturb (optional)", "Lets you switch them by voice. Android may already allow it with notification access.",
+                Need.quiet(this) == null, "Allow",
+            ) { openFirst(Intent(SystemSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) },
         )
     }
 
@@ -614,7 +630,7 @@ class MainActivity : AppCompatActivity() {
             !ScreenReading.supported -> " Reading your screen needs Android 12 or newer."
             stale -> " Screen reading is not on yet: choose another app there, then Chintu again."
             else -> " Then call me up over any app and say \"read the screen\" or \"summarise this\". Keep " +
-                "\"Use text from screen\" on."
+                "\"Use text from screen\" on. It also lets me switch airplane mode and battery saver by voice."
         }
         return Step(
             "Assistant gesture (optional)", "Pick Chintu under \"Digital assistant app\". It replaces Folax or Google.$screen",

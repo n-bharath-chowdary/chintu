@@ -21,6 +21,7 @@ object Notifier {
     const val CHANNEL_RUNNING = "running"
     const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_SENT = "sent"
+    const val CHANNEL_REMINDERS = "reminders"
     const val EDIT_KEY = "edited_reply"
 
     fun createChannels(context: Context) {
@@ -29,6 +30,9 @@ object Notifier {
         // No sound of its own: the messaging app has already rung.
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_REMINDERS, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) },
         )
         manager.deleteNotificationChannel("drafts")
         manager.createNotificationChannel(NotificationChannel(CHANNEL_SENT, "Notices", NotificationManager.IMPORTANCE_DEFAULT))

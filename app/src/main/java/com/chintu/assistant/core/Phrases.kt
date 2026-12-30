@@ -217,6 +217,7 @@ object Phrases {
     /** [text] in [language], or null to say it as it is. */
     fun of(text: String, language: Language?): Line? {
         if (language == null) return null
+        PhoneLines.of(text, language)?.let { return it }
         for (rule in rules) {
             val found = rule.pattern.matchEntire(text) ?: continue
             val (shown, spoken) = rule.lines[language] ?: return null
